@@ -62,6 +62,7 @@ tr.r-warn td{background:var(--warn-soft)}
 .up{color:var(--ok)} .down{color:var(--err)}
 .lnk{color:var(--accent,#2f5bd8);font-weight:600;text-decoration:none;border-bottom:1px dashed currentColor}.lnk:hover{border-bottom-style:solid}
 .fm-chip{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding:8px 12px;background:#eef3ff;border:1px solid #cfdcff;border-radius:10px}.fm-chip span{flex:1}
+.sel-c{width:34px;text-align:center}.sel-c input{width:16px;height:16px;cursor:pointer}.pill.grp{background:#eef3ff;border-color:#cfdcff;color:#2f4fa8;font-size:11.5px;margin-left:4px}
 .dm-o{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-top:8px;cursor:pointer}.dm-o input{margin-top:3px}.dm-o span{flex:1}
 .pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;background:var(--soft);border:1px solid var(--line)}
 .msg{border-radius:8px;padding:9px 12px;margin:8px 0;font-size:13px}
@@ -128,7 +129,7 @@ tr.sect td{background:var(--soft)}
 const SEED = /*__SEED__*/null;
 const KEY = 'ceny-produkcii.v1';
 let S, ISS = [];
-let ui = { tab: 'prod', q: '', f: 'all', sort: 'art', lim: 150, sim: null };
+let ui = { tab: 'prod', q: '', f: 'all', sort: 'art', lim: 150, sim: null, pg: 'all', sel: new Set() };
 
 function today(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function clone(x){ return JSON.parse(JSON.stringify(x)); }
@@ -138,7 +139,7 @@ function load(){
 }
 // Приводит данные к текущей версии. Вызывается до metaBaseline, поэтому дописанные поля не считаются чьей-то правкой.
 function prep(){
-  S.sects=S.sects||{}; SECT={...SECT0,...S.sects}; S.setLog=S.setLog||[];
+  S.sects=S.sects||{}; SECT={...SECT0,...S.sects}; S.setLog=S.setLog||[]; S.sectTr=S.sectTr||{}; S.pgroups=S.pgroups||[];
   const st=S.settings; if(st.warnCalcJump==null) st.warnCalcJump=30; if(st.warnMatJump==null) st.warnMatJump=30;
   // Цены составляющих живут в артикуле: правка справочника или калькуляции себестоимость сама не меняет.
   // Артикулам из прошлых версий запоминаем цены, по которым они считались до обновления, — ничего не сдвигается.
@@ -167,7 +168,12 @@ const M=c=>S.mats[c];
 function matPrice(m){ const v=m.inp*(m.cur==='CNY'?S.settings.cny:1)*(m.k??1)+(m.add||0); return m.round? R(v,3) : v; }
 // Цена материала, принятая в артикуле; материал добавлен, но ещё не сохранён — текущая из справочника
 function fixPrice(p,col){ const f=p.fix?p.fix[col]:null; return f!=null? f : matPrice(M(col)); }
-function itemQty(p,it){ return it.q!=null? it.q : it.qp/((p[LVLK[it.lvl]])||1); }
+// Раздел справочника — транспортная тара: отметка в разделе, а без отметки — по названию («Транспортная тара»)
+function trSect(k){ const f=S.sectTr&&S.sectTr[k]; return f!=null? !!f : /транспорт/i.test(SECT[k]||''); }
+// Материал из такого раздела, добавленный «на изделие»: количество в составе — на одну транспортную тару,
+// на изделие оно делится на «штук в транспортной таре», если это число указано. Пусто — не делится.
+function trItem(p,it){ const m=M(it.m); return it.q!=null&&!it.lvl&&m&&trSect(m.sect)&&p.hv>0; }
+function itemQty(p,it){ return it.q!=null? (trItem(p,it)? it.q/p.hv : it.q) : it.qp/((p[LVLK[it.lvl]])||1); }
 // Себестоимость изделия по частям; отдельно — сколько зависит от курса и от зарплаты
 // live=true — по текущим ценам справочника и калькуляций (что будет, если принять новые цены)
 function cost(p, prices, live){
@@ -175,8 +181,9 @@ function cost(p, prices, live){
   for(const it of p.items){ const m=M(it.m); if(!m) continue; const pz=pr[it.m]??(live?matPrice(m):fixPrice(p,it.m)), v=itemQty(p,it)*pz; part[m.sect]=(part[m.sect]||0)+v; if(m.cur==='CNY') cny+=v; }
   const zpt=zptTotal(p,live)*(p.zptIn??1), printFix=(p.print||0)*(p.printIn??1);
   const other=Object.values(p.other||{}).reduce((a,b)=>a+b,0)+Object.values(p.otherPack||{}).reduce((a,b)=>a+b,0)+(p.misc||0);
-  const mat=Object.entries(part).reduce((a,[k,v])=>k==='pack'?a:a+v,0)+printFix, total=mat+part.pack+zpt+other;
-  return {part,cny,zpt,printFix,other,mat,pack:part.pack,total};
+  const isPack=k=>k==='pack'||trSect(k);
+  const mat=Object.entries(part).reduce((a,[k,v])=>isPack(k)?a:a+v,0)+printFix, pack=Object.entries(part).reduce((a,[k,v])=>isPack(k)?a+v:a,0), total=mat+pack+zpt+other;
+  return {part,cny,zpt,printFix,other,mat,pack,total};
 }
 function calcPrice(p,c){ return (c||cost(p)).total*(p.coef||S.settings.coefDefault); }
 function discPrice(p){ return p.price!=null? p.price*(p.disc??0.8) : null; }
@@ -185,6 +192,9 @@ const G=id=>S.prods.find(p=>p.id===id);
 // единицы измерения: основные и те, что уже есть в справочнике
 const UNITS0=['шт','м²','пог. м','м','лист','лист А3','кг','г','л','мл','рулон','упак.','компл.','пара'];
 function unitList(cur){ const s=new Set(UNITS0); for(const m of Object.values(S.mats)) if(m.unit) s.add(m.unit); if(cur) s.add(cur); return [...s]; }
+// Группы изделий: S.pgroups=[{id,name}], у изделия — p.grp
+const PG=id=>S.pgroups.find(g=>g.id===id);
+const grpOf=p=>p.grp&&PG(p.grp)?p.grp:null;
 function usedBy(col){ return S.prods.filter(p=>p.items.some(i=>i.m===col)); }
 
 /* ===================== формат ===================== */
@@ -327,9 +337,13 @@ function closeDlg(){ dlg.oninput=dlg.onchange=null; dlg.close(); }
 function renderProd(m){
   const q=norm(ui.q), ip={}; for(const i of ISS) if(i.pid) (ip[i.pid]=ip[i.pid]||[]).push(i);
   if(ui.fm&&!M(ui.fm)) ui.fm=null; const fm=ui.fm?M(ui.fm):null;
+  if(ui.pg!=='all'&&ui.pg!=='none'&&!PG(ui.pg)) ui.pg='all';
+  for(const id of [...ui.sel]) if(!G(id)) ui.sel.delete(id);
+  const gc={}; let gNone=0; for(const p of S.prods){ const g=grpOf(p); if(g) gc[g]=(gc[g]||0)+1; else gNone++; }
   let rows=S.prods.map(p=>{ const c=cost(p); return {p,c,l:lvl(ip[p.id]||[]),mg:margin(p,c),cp:calcPrice(p,c)}; })
     .filter(r=>!q||norm(r.p.art+' '+r.p.name).includes(q))
     .filter(r=>!fm||r.p.items.some(i=>i.m===ui.fm))
+    .filter(r=>ui.pg==='all'||(ui.pg==='none'?!grpOf(r.p):r.p.grp===ui.pg))
     .filter(r=>ui.f==='all'||ui.f==='iss'&&r.l||ui.f==='err'&&r.l==='err'||ui.f==='cny'&&r.c.cny/r.c.total>0.3||ui.f==='low'&&r.mg!=null&&r.mg<S.settings.minMargin||ui.f==='rev'&&prodReview(r.p).length);
   const so={art:(a,b)=>a.p.row-b.p.row, mg:(a,b)=>(a.mg??1e9)-(b.mg??1e9), cny:(a,b)=>b.c.cny/b.c.total-a.c.cny/a.c.total, zpt:(a,b)=>b.c.zpt/b.c.total-a.c.zpt/a.c.total};
   rows.sort(so[ui.sort]);
@@ -338,16 +352,63 @@ function renderProd(m){
     <div class="toolbar no-print" style="margin:0"><input type="text" id="pq" placeholder="Артикул или название" value="${esc(ui.q)}">
     <select id="pf" style="width:auto">${[['all','все изделия'],['iss','с замечаниями'],['err','с ошибками'],['rev','нужно пересмотреть цену'],['low','наценка ниже порога'],['cny','от курса зависит больше 30%']].map(([v,t])=>`<option value="${v}" ${ui.f===v?'selected':''}>${t}</option>`).join('')}</select>
     <select id="ps" style="width:auto">${[['art','как в Excel'],['mg','по наценке, сначала низкая'],['cny','по доле курса'],['zpt','по доле ЗПТ']].map(([v,t])=>`<option value="${v}" ${ui.sort===v?'selected':''}>${t}</option>`).join('')}</select>
+    <select id="pg" style="width:auto" title="Группа изделий"><option value="all" ${ui.pg==='all'?'selected':''}>все группы</option>${S.pgroups.map(g=>`<option value="${g.id}" ${ui.pg===g.id?'selected':''}>${esc(g.name)} · ${gc[g.id]||0}</option>`).join('')}<option value="none" ${ui.pg==='none'?'selected':''}>без группы · ${gNone}</option></select>
+    <button class="btn" onclick="dlgGroups()">Группы…</button>
     <span class="muted">${rows.length} из ${S.prods.length}</span></div>
+    ${ui.sel.size?`<div class="fm-chip sel-bar no-print"><span>Выбрано изделий: <b>${ui.sel.size}</b></span><select id="sel_to" style="width:auto"><option value="">— в какую группу —</option>${S.pgroups.map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join('')}<option value="__none">убрать из группы</option><option value="__new">новая группа…</option></select><button class="btn sm pri" id="sel_go">Переместить</button><button class="btn sm" id="sel_clr">Снять выделение</button></div>`:''}
     ${fm?`<div class="fm-chip no-print"><span>Только изделия с материалом <b>«${esc(fm.name)}»</b></span><button class="btn sm" onclick="ui.fm=null;ui.lim=150;render()">✕ Снять отбор</button><button class="btn sm" onclick="go('mat')">← К материалам</button></div>`:''}</div>
-  <div class="card" style="padding:0;margin-top:16px"><div class="scroll-x"><table><thead><tr><th>Артикул</th><th>Наименование</th><th class="n">Материалы</th><th class="n">Упаковка</th><th class="n">ЗПТ</th><th class="n">Себестоимость</th><th class="n">¥ доля</th><th class="n">Коэф.</th><th class="n">Расчётная цена</th><th class="n">Окончательная цена</th><th class="n">Со скидкой</th><th class="n">Наценка</th></tr></thead><tbody>
+  <div class="card" style="padding:0;margin-top:16px"><div class="scroll-x"><table><thead><tr><th class="no-print sel-c"><input type="checkbox" id="sel_all" title="Выбрать все найденные (${rows.length})" ${rows.length&&rows.every(r=>ui.sel.has(r.p.id))?'checked':''} ${rows.length?'':'disabled'}></th><th>Артикул</th><th>Наименование</th><th class="n">Материалы</th><th class="n">Упаковка</th><th class="n">ЗПТ</th><th class="n">Себестоимость</th><th class="n">¥ доля</th><th class="n">Коэф.</th><th class="n">Расчётная цена</th><th class="n">Окончательная цена</th><th class="n">Со скидкой</th><th class="n">Наценка</th></tr></thead><tbody>
   ${rows.slice(0,ui.lim).map(r=>{ const p=r.p,c=r.c; return `<tr class="click ${r.l?'r-'+r.l:''}${p.status==='work'?' inwork':''}" onclick="dlgProd('${p.id}')" title="${esc((ip[p.id]||[]).map(i=>i.text).join('\n'))}">
-    <td style="white-space:nowrap">${esc(p.art)}${(p.zptItems||[]).length?' <span class="pill" title="ЗПТ набрана из калькуляций">К</span>':''}</td><td>${esc(p.name)}${p.mod?`<div class="hint">изменил ${esc(p.mod.by)}, ${metaTime(p.mod.at)}</div>`:''}</td><td class="n">${nf(c.mat+c.other)}</td><td class="n">${nf(c.pack)}</td><td class="n">${nf(c.zpt)}</td><td class="n"><b>${nf(c.total)}</b></td>
+    <td class="no-print sel-c" onclick="event.stopPropagation()"><input type="checkbox" data-sel="${p.id}" ${ui.sel.has(p.id)?'checked':''}></td><td style="white-space:nowrap">${esc(p.art)}${(p.zptItems||[]).length?' <span class="pill" title="ЗПТ набрана из калькуляций">К</span>':''}</td><td>${esc(p.name)}${ui.pg==='all'&&grpOf(p)?` <span class="pill grp">${esc(PG(p.grp).name)}</span>`:''}${p.mod?`<div class="hint">изменил ${esc(p.mod.by)}, ${metaTime(p.mod.at)}</div>`:''}</td><td class="n">${nf(c.mat+c.other)}</td><td class="n">${nf(c.pack)}</td><td class="n">${nf(c.zpt)}</td><td class="n"><b>${nf(c.total)}</b></td>
     <td class="n">${c.cny?nf(c.cny/c.total*100,0)+'%':'—'}</td><td class="n">${nfa(p.coef,2)}</td><td class="n">${nf(r.cp)}</td><td class="n"><b>${nf(p.price)}</b></td><td class="n">${nf(discPrice(p))}</td><td class="n ${r.mg!=null&&r.mg<S.settings.minMargin?'down':''}">${pct(r.mg,0)}</td></tr>`; }).join('')}</tbody></table>
   ${rows.length>ui.lim?`<div class="empty"><button class="btn" onclick="ui.lim+=300;render()">Показать ещё</button></div>`:''}${rows.length?'':'<div class="empty">Ничего не найдено.</div>'}</div></div>`;
   const pq=document.getElementById('pq'); pq.oninput=()=>{ ui.q=pq.value; ui.lim=150; renderProd(m); const e=document.getElementById('pq'); e.focus(); e.setSelectionRange(e.value.length,e.value.length); };
   document.getElementById('pf').onchange=e=>{ ui.f=e.target.value; ui.lim=150; render(); };
   document.getElementById('ps').onchange=e=>{ ui.sort=e.target.value; render(); };
+  document.getElementById('pg').onchange=e=>{ ui.pg=e.target.value; ui.lim=150; render(); };
+  // выбор изделий галочками: «выбрать все» берёт все найденные, а не только показанные на экране
+  m.querySelectorAll('[data-sel]').forEach(b=>b.onchange=()=>{ b.checked?ui.sel.add(b.dataset.sel):ui.sel.delete(b.dataset.sel); renderProd(m); });
+  const sa=document.getElementById('sel_all'); sa.onchange=()=>{ for(const r of rows) sa.checked?ui.sel.add(r.p.id):ui.sel.delete(r.p.id); renderProd(m); };
+  const sg=document.getElementById('sel_go'); if(sg){ document.getElementById('sel_clr').onclick=()=>{ ui.sel.clear(); renderProd(m); };
+    sg.onclick=()=>{ const v=document.getElementById('sel_to').value; if(!v) return toast('Выберите группу');
+      if(v==='__new') return dlgGroups(true);
+      moveToGroup([...ui.sel], v==='__none'?null:v); }; }
+}
+function moveToGroup(ids,g){
+  const ps=ids.map(G).filter(Boolean); for(const p of ps){ if(g) p.grp=g; else delete p.grp; }
+  save(g?`В группу «${PG(g).name}» перемещено изделий: ${ps.length}`:`Убрано из групп изделий: ${ps.length}`);
+  ui.sel.clear(); render(); toast(g?`Перемещено в «${PG(g).name}»: ${ps.length}`:`Убрано из групп: ${ps.length}`);
+}
+// Справочник групп: добавить, переименовать, удалить (изделия удалённой группы становятся «без группы»).
+// moveSel — открыто из «Переместить → новая группа…»: выбранные изделия сразу уходят в созданную группу
+function dlgGroups(moveSel){
+  const d=S.pgroups.map(g=>({...g})), cnt={}; for(const p of S.prods){ const g=grpOf(p); if(g) cnt[g]=(cnt[g]||0)+1; }
+  const draw=()=>{ openDlg(`<div class="dlg-h"><h3>${moveSel?`Новая группа для ${ui.sel.size} изделий`:'Группы изделий'}</h3><button class="btn sm" onclick="closeDlg()">✕</button></div>
+  <div class="dlg-b">${moveSel?'':`<div class="hint" style="margin-bottom:8px">Группы помогают разложить изделия по видам. Распределить изделия: отметьте их галочками в списке и нажмите «Переместить», или выберите группу в карточке изделия.</div>
+    ${d.length?`<table><thead><tr><th>Название</th><th class="n">Изделий</th><th></th></tr></thead><tbody>${d.map((g,i)=>`<tr${g.del?' style="opacity:.45"':''}><td><input type="text" data-gn="${i}" value="${esc(g.name)}" ${g.del?'disabled':''}></td><td class="n">${cnt[g.id]||0}</td><td>${g.del?`<button class="btn sm" data-gu="${i}">Вернуть</button>`:`<button class="btn sm danger" data-gd="${i}" title="Удалить группу; изделия станут «без группы»">Удалить</button>`}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Групп пока нет.</div>'}`}
+    <div class="row" style="margin-top:12px"><input type="text" id="g_new" placeholder="Название новой группы, например «Обложки»" style="flex:1">${moveSel?'':'<button class="btn" id="g_add">+ Добавить</button>'}</div>
+    <div id="g_e" class="lgerr"></div></div>
+  <div class="dlg-f"><button class="btn" onclick="closeDlg()">Отмена</button><button class="btn pri" id="g_go">${moveSel?'Создать и переместить':'Сохранить'}</button></div>`);
+    dlg.querySelectorAll('[data-gn]').forEach(e=>e.oninput=()=>{ d[+e.dataset.gn].name=e.value; });
+    dlg.querySelectorAll('[data-gd]').forEach(b=>b.onclick=()=>{ d[+b.dataset.gd].del=1; draw(); });
+    dlg.querySelectorAll('[data-gu]').forEach(b=>b.onclick=()=>{ delete d[+b.dataset.gu].del; draw(); });
+    const nw=document.getElementById('g_new'), add=()=>{ const v=nw.value.trim(); if(!v) return false; d.push({id:'g'+Date.now().toString(36)+d.length,name:v}); return true; };
+    const ga=document.getElementById('g_add'); if(ga) ga.onclick=()=>{ if(add()) draw(); else g_e.textContent='Впишите название.'; };
+    nw.onkeydown=e=>{ if(e.key==='Enter'){ if(moveSel) g_go.click(); else if(add()) draw(); } };
+    if(moveSel) nw.focus();
+    g_go.onclick=()=>{ const nv=nw.value.trim(); if(!nv&&moveSel) return g_e.textContent='Впишите название.';
+      // новая группа из поля добавляется только если всё проверено — неудачная попытка не оставляет дубликат
+      const live=d.filter(g=>!g.del).map(g=>({...g,name:g.name.trim()})); if(nv) live.push({id:'g'+Date.now().toString(36)+d.length,name:nv});
+      if(live.some(g=>!g.name)) return g_e.textContent='У группы нет названия.';
+      const names=live.map(g=>norm(g.name)); if(new Set(names).size!==names.length) return g_e.textContent='Две группы с одинаковым названием.';
+      const gone=d.filter(g=>g.del&&PG(g.id)); let freed=0; for(const p of S.prods) if(p.grp&&gone.some(g=>g.id===p.grp)){ delete p.grp; freed++; }
+      const was=S.pgroups; S.pgroups=live.map(({id,name})=>({id,name}));
+      const added=S.pgroups.filter(g=>!was.some(x=>x.id===g.id)), ren=S.pgroups.filter(g=>{ const o=was.find(x=>x.id===g.id); return o&&o.name!==g.name; });
+      const parts=[...added.map(g=>`добавлена «${g.name}»`),...ren.map(g=>`переименована в «${g.name}»`),...gone.map(g=>`удалена «${g.name}»${freed?` (${freed} ${plural(freed,'изделие','изделия','изделий')} без группы)`:''}`)];
+      if(moveSel&&added.length){ closeDlg(); if(parts.length) save('Группы изделий: '+parts.join(', ')); moveToGroup([...ui.sel],added[added.length-1].id); return; }
+      if(parts.length) save('Группы изделий: '+parts.join(', ')); closeDlg(); render(); };
+  };
+  draw();
 }
 
 // Карточка изделия: читаемая калькуляция с правкой количества, упаковки, ЗПТ, коэффициента и цены
@@ -357,14 +418,15 @@ function dlgProd(id, copyFrom){
   const d=src?clone(src):base?Object.assign(clone(base),{id:'p'+Date.now().toString(36),row:1e6,art:base.art+' (копия)',hist:[],date:today()}):{id:'p'+Date.now().toString(36),row:1e6,art:'',name:'',size:'',date:today(),zpt:0,zptIn:1,print:0,printIn:1,coef:S.settings.coefDefault,price:null,disc:0.8,hr:null,ht:null,hv:null,items:[],other:{},hist:[],zptItems:[]};
   if(base) for(const k of [...META_KEYS,'xerr','xlsCost','text','zptAck']) delete d[k];
   d.zptItems=d.zptItems||[]; d.fix=d.fix||{};
+  if(!src&&!base&&PG(ui.pg)) d.grp=ui.pg;
   let addMode=null, zpMode=null;
   const draw=()=>{
     const c=cost(d), cp=calcPrice(d,c);
     const sects=sectOrder().map(s=>{ const its=d.items.map((it,i)=>({it,i})).filter(x=>M(x.it.m)&&M(x.it.m).sect===s); if(!its.length) return '';
       return `<tr class="sect"><td colspan="6"><b>${esc(SECT[s])}</b></td><td class="n"><b>${nf(c.part[s]||0)}</b></td><td></td></tr>`+its.map(({it,i})=>{ const m=M(it.m), q=itemQty(d,it), pz=fixPrice(d,it.m), lv=matPrice(m);
-        return `<tr${it.dbl?' class="r-warn"':''}><td>${esc(m.name)} ${m.cur==='CNY'?cnyBadge:''}${it.lvl?`<div class="hint">${LVL[it.lvl]}${it.dbl?' · учтён дважды':''}</div>`:''}</td>
+        return `<tr${it.dbl?' class="r-warn"':''}><td>${esc(m.name)} ${m.cur==='CNY'?cnyBadge:''}${it.lvl?`<div class="hint">${LVL[it.lvl]}${it.dbl?' · учтён дважды':''}</div>`:trSect(m.sect)&&it.q!=null?`<div class="hint">транспортная тара${d.hv>0?'':' · укажите «штук в транспортной таре», чтобы делить'}</div>`:''}</td>
         <td class="n">${it.lvl?`<input type="text" data-i="${i}" data-f="qp" value="${esc(String(R(it.qp,6)).replace('.',','))}" style="width:90px;text-align:right" inputmode="decimal">`:`<input type="text" data-i="${i}" data-f="q" value="${esc(String(R(it.q,6)).replace('.',','))}" style="width:90px;text-align:right" inputmode="decimal">`}</td>
-        <td>${esc(m.unit)}${it.lvl?` на упаковку`:''}</td><td class="n muted">${it.lvl?'÷ '+nfa(d[LVLK[it.lvl]]):''}</td><td class="n">${nfa(q,5)}</td><td class="n">${nf(pz,3)}${Math.abs(lv-pz)>1e-9?`<div class="hint ${pcls((lv/pz-1)*100)}" title="Цена в справочнике сейчас">сейчас ${nf(lv,3)}</div>`:''}</td><td class="n"><b>${nf(q*pz,3)}</b></td>
+        <td>${esc(m.unit)}${it.lvl||trItem(d,it)?` на упаковку`:''}</td><td class="n muted">${it.lvl?'÷ '+nfa(d[LVLK[it.lvl]]):trItem(d,it)?'÷ '+nfa(d.hv):''}</td><td class="n">${nfa(q,5)}</td><td class="n">${nf(pz,3)}${Math.abs(lv-pz)>1e-9?`<div class="hint ${pcls((lv/pz-1)*100)}" title="Цена в справочнике сейчас">сейчас ${nf(lv,3)}</div>`:''}</td><td class="n"><b>${nf(q*pz,3)}</b></td>
         <td><button class="btn sm danger" data-del="${i}" title="Убрать из состава">✕</button></td></tr>`; }).join(''); }).join('');
     const oth=Object.entries(d.other||{}).map(([k,v])=>`<tr><td colspan="6">Вписано числом в Excel (${esc(k)})</td><td class="n">${nf(v,3)}</td><td></td></tr>`).join('')
       +Object.entries(d.otherPack||{}).map(([k,v])=>`<tr><td colspan="6">Упаковка, вписано числом в Excel (${LVL[k]})</td><td class="n">${nf(v,3)}</td><td></td></tr>`).join('')
@@ -382,6 +444,7 @@ function dlgProd(id, copyFrom){
     <div class="dlg-b" id="pf_">
       <div class="grid3"><label class="f"><span>Артикул</span><input type="text" id="p_art" value="${esc(d.art)}"></label>
       <label class="f" style="grid-column:span 2"><span>Наименование</span><input type="text" id="p_name" value="${esc(d.name)}"></label></div>
+      <label class="f" style="max-width:320px"><span>Группа</span><select id="p_grp"><option value="">без группы</option>${S.pgroups.map(g=>`<option value="${g.id}" ${d.grp===g.id?'selected':''}>${esc(g.name)}</option>`).join('')}</select></label>
       <div class="grid3"><label class="f"><span>Штук в упаковке единицы</span><input type="text" id="p_hr" value="${esc(d.hr??'')}" inputmode="numeric"></label>
       <label class="f"><span>Штук в групповой упаковке</span><input type="text" id="p_ht" value="${esc(d.ht??'')}" inputmode="numeric"></label>
       <label class="f"><span>Штук в транспортной таре</span><input type="text" id="p_hv" value="${esc(d.hv??'')}" inputmode="numeric"></label></div>
@@ -449,6 +512,7 @@ function dlgProd(id, copyFrom){
     else if(t.dataset.i!=null){ const it=d.items[+t.dataset.i]; it[t.dataset.f]=num(v); t.className=num(v)>0?'':'bad';
       const row=t.closest('tr'); const q=itemQty(d,it), pz=fixPrice(d,it.m); row.children[4].textContent=nfa(q,5); row.children[6].innerHTML=`<b>${nf(q*pz,3)}</b>`; }
     else if(t.id==='p_art') d.art=v.trim(); else if(t.id==='p_name') d.name=v.trim();
+    else if(t.id==='p_grp'){ if(v) d.grp=v; else delete d.grp; }
     else if(['p_hr','p_ht','p_hv'].includes(t.id)){ d[t.id.slice(2)]=v.trim()?num(v):null; if(e.type==='change') draw(); }
     else if(t.id==='p_zpt') d.zpt=num(v); else if(t.id==='p_pr') d.print=num(v)||0; else if(t.id==='p_prin') d.printIn=t.checked?1:0;
     else if(t.id==='p_coef') d.coef=num(v); else if(t.id==='p_price') d.price=v.trim()?num(v):null; else if(t.id==='p_disc') d.disc=num(v);
@@ -481,7 +545,7 @@ function renderMat(m){
   const q=norm(ui.mq||'');
   const cnt={}; for(const x of Object.values(S.mats)) cnt[x.sect]=(cnt[x.sect]||0)+1;
   const groups=sectOrder().map(s=>{ const list=Object.entries(S.mats).filter(([c,x])=>x.sect===s&&(!q||norm(x.name).includes(q))).sort((a,b)=>a[1].name.localeCompare(b[1].name,'ru'));
-    const head=`<div class="row" style="padding:14px 16px 0"><h3 style="margin:0;flex:1">${esc(SECT[s])} <span class="muted" style="font-weight:400">· ${cnt[s]||0}</span></h3><button class="btn sm no-print" onclick="dlgMat(null,'${s}')">+ материал</button><button class="btn sm no-print" onclick="dlgSect('${s}')">Переименовать</button>${!SECT0[s]&&!cnt[s]?`<button class="btn sm danger no-print" onclick="delSect('${s}')">Удалить</button>`:''}</div>`;
+    const head=`<div class="row" style="padding:14px 16px 0"><h3 style="margin:0;flex:1">${esc(SECT[s])} <span class="muted" style="font-weight:400">· ${cnt[s]||0}</span>${s!=='pack'&&trSect(s)?' <span class="pill" title="Количество в изделии делится на «штук в транспортной таре»">транспортная тара</span>':''}</h3><button class="btn sm no-print" onclick="dlgMat(null,'${s}')">+ материал</button><button class="btn sm no-print" onclick="dlgSect('${s}')">Переименовать</button>${!SECT0[s]&&!cnt[s]?`<button class="btn sm danger no-print" onclick="delSect('${s}')">Удалить</button>`:''}</div>`;
     if(!list.length) return q||SECT0[s]?'':`<div class="card" style="padding:0;margin-top:16px">${head}<div class="empty">В разделе пока нет материалов.</div></div>`;
     return `<div class="card" style="padding:0;margin-top:16px">${head}<div class="scroll-x"><table><thead><tr><th>Материал</th><th>Ед.</th><th class="n">Цена поставщика</th><th class="n">× курс</th><th class="n">Множитель</th><th class="n">Добавка</th><th class="n">Цена, ₽/ед.</th><th class="n">Изменение</th><th class="n">Дата цены</th><th class="n">Изделий</th></tr></thead><tbody>
     ${list.map(([c,x])=>{ const h=x.hist&&x.hist.length?x.hist[x.hist.length-1]:null, now=matPrice(x), ch=h&&h.price?(now/h.price-1)*100:null, l=lvl(im[c]||[]);
@@ -560,17 +624,20 @@ function dlgMat(col,sect){
 function dlgSect(k){
   openDlg(`<div class="dlg-h"><h3>${k?'Раздел «'+esc(SECT[k])+'»':'Новый раздел материалов'}</h3><button class="btn sm" onclick="closeDlg()">✕</button></div>
   <div class="dlg-b"><label class="f"><span>Название раздела</span><input type="text" id="sc_n" value="${esc(k?SECT[k]:'')}" placeholder="например «Фурнитура»"></label>
-  ${k==='pack'?'<div class="hint">Материалы этого раздела идут в себестоимость строкой «Упаковка».</div>':!k?'<div class="hint">Материалы нового раздела считаются в себестоимости как материалы.</div>':''}<div id="sc_e" class="lgerr"></div></div>
+  ${k==='pack'?'<div class="hint">Материалы этого раздела идут в себестоимость строкой «Упаковка».</div>':`<label class="dm-o" style="margin-top:12px"><input type="checkbox" id="sc_tr" ${trSect(k)||(!k&&false)?'checked':''}> <span><b>Это транспортная тара</b><br><span class="hint">Количество материала в составе изделия — на одну тару: на изделие оно делится на «штук в транспортной таре» из карточки изделия, если оно указано. В себестоимости — строкой «Упаковка». Иначе материалы раздела считаются как материалы.</span></span></label>`}<div id="sc_e" class="lgerr"></div></div>
   <div class="dlg-f"><button class="btn" onclick="closeDlg()">Отмена</button><button class="btn pri" id="sc_go">Сохранить</button></div>`);
-  const n=document.getElementById('sc_n'); n.focus();
+  const n=document.getElementById('sc_n'), tb=document.getElementById('sc_tr'); n.focus();
+  // новый раздел с «транспорт» в названии сразу отмечается; отметку можно снять
+  let touched=false; if(tb){ tb.onchange=()=>{ touched=true; }; n.addEventListener('input',()=>{ if(!touched&&!k) tb.checked=/транспорт/i.test(n.value); }); }
   const go=()=>{ const v=n.value.trim(); if(!v) return sc_e.textContent='Укажите название.';
     if(Object.entries(SECT).some(([x,t])=>x!==k&&norm(t)===norm(v))) return sc_e.textContent='Такой раздел уже есть.';
-    const key=k||'s'+Date.now().toString(36), old=k?SECT[k]:null; S.sects[key]=v; SECT={...SECT0,...S.sects};
-    save(k?`Раздел материалов «${old}» переименован в «${v}»`:`Добавлен раздел материалов «${v}»`); closeDlg(); render(); };
+    const key=k||'s'+Date.now().toString(36), old=k?SECT[k]:null, trWas=k?trSect(k):null; S.sects[key]=v; SECT={...SECT0,...S.sects};
+    if(tb) S.sectTr[key]=tb.checked; const trCh=k&&tb&&trWas!==tb.checked;
+    save(k?(old!==v?`Раздел материалов «${old}» переименован в «${v}»`:`Раздел материалов «${v}»`)+(trCh?(tb.checked?': отмечен как транспортная тара':': снята отметка «транспортная тара»'):''):`Добавлен раздел материалов «${v}»${tb&&tb.checked?' (транспортная тара)':''}`); closeDlg(); render(); };
   sc_go.onclick=go; n.onkeydown=e=>{ if(e.key==='Enter') go(); };
 }
 function delSect(k){ if(SECT0[k]||Object.values(S.mats).some(m=>m.sect===k)) return; if(!confirm(`Удалить раздел «${SECT[k]}»?`)) return;
-  const t=SECT[k]; delete S.sects[k]; SECT={...SECT0,...S.sects}; save(`Удалён раздел материалов «${t}»`); render(); }
+  const t=SECT[k]; delete S.sects[k]; delete S.sectTr[k]; SECT={...SECT0,...S.sects}; save(`Удалён раздел материалов «${t}»`); render(); }
 // Аналитика цены материала: последнее изменение и изменение за выбранный период (по истории цены)
 function matAnHtml(m){
   const h=(m.hist||[]).filter(x=>x.price!=null).slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
@@ -859,17 +926,17 @@ function exportExcel(){
   const row=(cells,st)=>`<Row>${cells.map(c=>Array.isArray(c)?cell(c[0],c[1]):cell(c,st)).join('')}</Row>`;
   const sheet=(n,rows,w)=>`<Worksheet ss:Name="${x(n)}"><Table>${(w||[]).map(v=>`<Column ss:Width="${v}"/>`).join('')}${rows.join('')}</Table></Worksheet>`;
   const r4=v=>isFinite(v)?R(v,4):'';
-  const a=[row([`Цены на продукцию на ${fd(today())}, курс юаня ${S.settings.cny}`],'h'),row([]),row(['Артикул','Наименование','Материалы','в т.ч. от курса юаня','Упаковка','ЗПТ','Себестоимость','Коэффициент','Расчётная цена','Окончательная цена с НДС','Цена со скидкой','Наценка, %','Замечания'],'th')];
+  const a=[row([`Цены на продукцию на ${fd(today())}, курс юаня ${S.settings.cny}`],'h'),row([]),row(['Артикул','Наименование','Группа','Материалы','в т.ч. от курса юаня','Упаковка','ЗПТ','Себестоимость','Коэффициент','Расчётная цена','Окончательная цена с НДС','Цена со скидкой','Наценка, %','Замечания'],'th')];
   const ip={}; for(const i of ISS) if(i.pid) (ip[i.pid]=ip[i.pid]||[]).push(i.text);
-  for(const p of S.prods){ const c=cost(p); a.push(row([p.art,p.name,r4(c.mat+c.other),r4(c.cny),r4(c.pack),r4(c.zpt),[r4(c.total),'b'],p.coef,R(calcPrice(p,c),2),p.price,discPrice(p)!=null?R(discPrice(p),2):'',margin(p,c)!=null?R(margin(p,c),1):'',(ip[p.id]||[]).join(' | ')])); }
+  for(const p of S.prods){ const c=cost(p); a.push(row([p.art,p.name,grpOf(p)?PG(p.grp).name:'',r4(c.mat+c.other),r4(c.cny),r4(c.pack),r4(c.zpt),[r4(c.total),'b'],p.coef,R(calcPrice(p,c),2),p.price,discPrice(p)!=null?R(discPrice(p),2):'',margin(p,c)!=null?R(margin(p,c),1):'',(ip[p.id]||[]).join(' | ')])); }
   const b=[row(['Состав изделий'],'h'),row([]),row(['Артикул','Материал','Раздел','Упаковка','Количество','Ед.','Штук в упаковке','На изделие','Цена, ₽/ед.','Сумма, ₽'],'th')];
   for(const p of S.prods){ b.push(row([p.art,p.name],'b')); for(const it of p.items){ const m=M(it.m); if(!m) continue; const q=itemQty(p,it), pz=matPrice(m);
-    b.push(row(['',m.name,SECT[m.sect],it.lvl?LVL[it.lvl]:'',it.lvl?R(it.qp,6):R(it.q,6),m.unit,it.lvl?p[LVLK[it.lvl]]:'',R(q,6),R(pz,4),R(q*pz,4)])); }
+    const tr=trItem(p,it); b.push(row(['',m.name,SECT[m.sect],it.lvl?LVL[it.lvl]:tr?LVL.transport:'',it.lvl?R(it.qp,6):R(it.q,6),m.unit,it.lvl?p[LVLK[it.lvl]]:tr?p.hv:'',R(q,6),R(pz,4),R(q*pz,4)])); }
     for(const it of p.zptItems||[]){ const r=calcRec(it.id), v=zptVal(it); b.push(row(['','ЗПТ: калькуляция '+(r?r[0]+' · '+r[1]:'(не найдена)'),'Калькуляции','',it.qty,'шт','',it.qty,v!=null?R(v,4):'',v!=null?R(v*it.qty,4):''])); }
     b.push(row(['','ЗПТ итого (в т.ч. вручную '+nf(p.zpt)+')','','','','','','','',R(cost(p).zpt,4)])); }
   const c=[row([`Материалы, курс юаня ${S.settings.cny}`],'h'),row([]),row(['Материал','Раздел','Ед.','Цена поставщика','Валюта','Множитель','Добавка','Цена, ₽/ед.','Дата цены','Как в Excel'],'th')];
   for(const m of Object.values(S.mats)) c.push(row([m.name,SECT[m.sect],m.unit,m.inp,m.cur==='CNY'?'юань':'рубль',m.k,m.add||0,R(matPrice(m),4),fd(m.date),m.ktext||'']));
-  const xml=`<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Styles><Style ss:ID="h"><Font ss:Bold="1" ss:Size="12"/></Style><Style ss:ID="th"><Font ss:Bold="1"/><Interior ss:Color="#EEF1F6" ss:Pattern="Solid"/><Alignment ss:WrapText="1" ss:Vertical="Top"/></Style><Style ss:ID="b"><Font ss:Bold="1"/></Style></Styles>${sheet('Цены',a,[110,330,75,75,70,70,85,60,80,90,80,60,330])}${sheet('Состав',b,[110,330,140,110,70,50,60,70,70,70])}${sheet('Материалы',c,[330,150,60,80,60,70,60,80,70,330])}</Workbook>`;
+  const xml=`<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Styles><Style ss:ID="h"><Font ss:Bold="1" ss:Size="12"/></Style><Style ss:ID="th"><Font ss:Bold="1"/><Interior ss:Color="#EEF1F6" ss:Pattern="Solid"/><Alignment ss:WrapText="1" ss:Vertical="Top"/></Style><Style ss:ID="b"><Font ss:Bold="1"/></Style></Styles>${sheet('Цены',a,[110,330,120,75,75,70,70,85,60,80,90,80,60,330])}${sheet('Состав',b,[110,330,140,110,70,50,60,70,70,70])}${sheet('Материалы',c,[330,150,60,80,60,70,60,80,70,330])}</Workbook>`;
   download(`Цены на продукцию ${today()}.xls`, xml, 'application/vnd.ms-excel');
 }
 
