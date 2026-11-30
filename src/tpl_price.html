@@ -62,6 +62,8 @@ tr.r-warn td{background:var(--warn-soft)}
 .up{color:var(--ok)} .down{color:var(--err)}
 .lnk{color:var(--accent,#2f5bd8);font-weight:600;text-decoration:none;border-bottom:1px dashed currentColor}.lnk:hover{border-bottom-style:solid}
 .fm-chip{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding:8px 12px;background:#eef3ff;border:1px solid #cfdcff;border-radius:10px}.fm-chip span{flex:1}
+.grp-h td{background:#eef2f9;border-top:2px solid var(--line);cursor:pointer;padding-top:10px;padding-bottom:10px;font-size:14px;user-select:none}.grp-h:hover td{background:#e4eaf6}
+.grp-ar{display:inline-block;width:18px;color:var(--muted)}
 .sel-c{width:34px;text-align:center}.sel-c input{width:16px;height:16px;cursor:pointer}.pill.grp{background:#eef3ff;border-color:#cfdcff;color:#2f4fa8;font-size:11.5px;margin-left:4px}
 .dm-o{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-top:8px;cursor:pointer}.dm-o input{margin-top:3px}.dm-o span{flex:1}
 .pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;background:var(--soft);border:1px solid var(--line)}
@@ -195,6 +197,10 @@ function unitList(cur){ const s=new Set(UNITS0); for(const m of Object.values(S.
 // Группы изделий: S.pgroups=[{id,name}], у изделия — p.grp
 const PG=id=>S.pgroups.find(g=>g.id===id);
 const grpOf=p=>p.grp&&PG(p.grp)?p.grp:null;
+// свёрнутые группы в списке изделий — удобство одного компьютера, в данные не входит
+let PGC=null;
+function pgClosed(){ if(!PGC){ try{ PGC=new Set(JSON.parse(localStorage.getItem('ceny.pgClosed')||'[]')); }catch(e){ PGC=new Set(); } } return PGC; }
+function pgSave(c){ PGC=c; try{ localStorage.setItem('ceny.pgClosed',JSON.stringify([...c])); }catch(e){} }
 function usedBy(col){ return S.prods.filter(p=>p.items.some(i=>i.m===col)); }
 
 /* ===================== формат ===================== */
@@ -347,27 +353,43 @@ function renderProd(m){
     .filter(r=>ui.f==='all'||ui.f==='iss'&&r.l||ui.f==='err'&&r.l==='err'||ui.f==='cny'&&r.c.cny/r.c.total>0.3||ui.f==='low'&&r.mg!=null&&r.mg<S.settings.minMargin||ui.f==='rev'&&prodReview(r.p).length);
   const so={art:(a,b)=>a.p.row-b.p.row, mg:(a,b)=>(a.mg??1e9)-(b.mg??1e9), cny:(a,b)=>b.c.cny/b.c.total-a.c.cny/a.c.total, zpt:(a,b)=>b.c.zpt/b.c.total-a.c.zpt/a.c.total};
   rows.sort(so[ui.sort]);
+  // «все группы» при заведённых группах — список разложен по группам, каждую можно свернуть
+  const grouped=ui.pg==='all'&&S.pgroups.length>0;
+  const rowHtml=r=>{ const p=r.p,c=r.c; return `<tr class="click ${r.l?'r-'+r.l:''}${p.status==='work'?' inwork':''}" onclick="dlgProd('${p.id}')" title="${esc((ip[p.id]||[]).map(i=>i.text).join('\n'))}">
+    <td class="no-print sel-c" onclick="event.stopPropagation()"><input type="checkbox" data-sel="${p.id}" ${ui.sel.has(p.id)?'checked':''}></td><td style="white-space:nowrap">${esc(p.art)}${(p.zptItems||[]).length?' <span class="pill" title="ЗПТ набрана из калькуляций">К</span>':''}</td><td>${esc(p.name)}${ui.pg==='all'&&!grouped&&grpOf(p)?` <span class="pill grp">${esc(PG(p.grp).name)}</span>`:''}${p.mod?`<div class="hint">изменил ${esc(p.mod.by)}, ${metaTime(p.mod.at)}</div>`:''}</td><td class="n">${nf(c.mat+c.other)}</td><td class="n">${nf(c.pack)}</td><td class="n">${nf(c.zpt)}</td><td class="n"><b>${nf(c.total)}</b></td>
+    <td class="n">${c.cny?nf(c.cny/c.total*100,0)+'%':'—'}</td><td class="n">${nfa(p.coef,2)}</td><td class="n">${nf(r.cp)}</td><td class="n"><b>${nf(p.price)}</b></td><td class="n">${nf(discPrice(p))}</td><td class="n ${r.mg!=null&&r.mg<S.settings.minMargin?'down':''}">${pct(r.mg,0)}</td></tr>`; };
+  let body='', more=false;
+  if(grouped){ let left=ui.lim; const filt=!!(q||fm||ui.f!=='all');
+    const secs=[...S.pgroups,{id:'none',name:'Без группы'}];
+    body=secs.map(g=>{ const rs=rows.filter(r=>(grpOf(r.p)||'none')===g.id); if(!rs.length&&(filt||g.id==='none')) return '';
+      const open=!pgClosed().has(g.id), shown=open?rs.slice(0,Math.max(0,left)):[]; if(open){ left-=shown.length; if(rs.length>shown.length) more=true; }
+      const allSel=rs.length&&rs.every(r=>ui.sel.has(r.p.id));
+      return `<tr class="grp-h${open?' open':''}" data-gt="${g.id}" title="${open?'Свернуть':'Развернуть'}"><td class="no-print sel-c"><input type="checkbox" data-gsel="${g.id}" title="Выбрать всю группу" ${allSel?'checked':''} ${rs.length?'':'disabled'}></td><td colspan="12"><span class="grp-ar">${open?'▾':'▸'}</span><b>${esc(g.name)}</b><span class="muted"> · ${rs.length} ${plural(rs.length,'изделие','изделия','изделий')}${filt&&gc[g.id]&&gc[g.id]!==rs.length?' из '+gc[g.id]:''}</span></td></tr>`
+        +(open&&!rs.length?`<tr><td></td><td colspan="12" class="muted">В группе пока нет изделий. Отметьте изделия галочками и нажмите «Переместить».</td></tr>`:'')+shown.map(rowHtml).join(''); }).join(''); }
+  else { body=rows.slice(0,ui.lim).map(rowHtml).join(''); more=rows.length>ui.lim; }
   m.innerHTML=`<div class="card"><div class="row"><h3 style="margin:0;flex:1">Цены на продукцию</h3><button class="btn pri no-print" onclick="dlgProd(null)">+ Изделие</button></div>
     <div class="muted" style="margin:6px 0 12px">Себестоимость = материалы (количество × цена, принятая в изделии) + упаковка + ЗПТ. Правка справочника или калькуляции цены изделий не меняет — если составляющая изменилась больше порога из Параметров, программа попросит пересмотреть цену. Расчётная цена = себестоимость × коэффициент. <span class="pill cny">¥</span> — доля себестоимости, которая зависит от курса юаня.</div>
     <div class="toolbar no-print" style="margin:0"><input type="text" id="pq" placeholder="Артикул или название" value="${esc(ui.q)}">
     <select id="pf" style="width:auto">${[['all','все изделия'],['iss','с замечаниями'],['err','с ошибками'],['rev','нужно пересмотреть цену'],['low','наценка ниже порога'],['cny','от курса зависит больше 30%']].map(([v,t])=>`<option value="${v}" ${ui.f===v?'selected':''}>${t}</option>`).join('')}</select>
     <select id="ps" style="width:auto">${[['art','как в Excel'],['mg','по наценке, сначала низкая'],['cny','по доле курса'],['zpt','по доле ЗПТ']].map(([v,t])=>`<option value="${v}" ${ui.sort===v?'selected':''}>${t}</option>`).join('')}</select>
     <select id="pg" style="width:auto" title="Группа изделий"><option value="all" ${ui.pg==='all'?'selected':''}>все группы</option>${S.pgroups.map(g=>`<option value="${g.id}" ${ui.pg===g.id?'selected':''}>${esc(g.name)} · ${gc[g.id]||0}</option>`).join('')}<option value="none" ${ui.pg==='none'?'selected':''}>без группы · ${gNone}</option></select>
-    <button class="btn" onclick="dlgGroups()">Группы…</button>
+    <button class="btn" onclick="dlgGroups()">Группы…</button>${grouped?`<button class="btn" id="g_fold" title="Свернуть или развернуть все группы">${S.pgroups.every(g=>pgClosed().has(g.id))?'Развернуть все':'Свернуть все'}</button>`:''}
     <span class="muted">${rows.length} из ${S.prods.length}</span></div>
     ${ui.sel.size?`<div class="fm-chip sel-bar no-print"><span>Выбрано изделий: <b>${ui.sel.size}</b></span><select id="sel_to" style="width:auto"><option value="">— в какую группу —</option>${S.pgroups.map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join('')}<option value="__none">убрать из группы</option><option value="__new">новая группа…</option></select><button class="btn sm pri" id="sel_go">Переместить</button><button class="btn sm" id="sel_clr">Снять выделение</button></div>`:''}
     ${fm?`<div class="fm-chip no-print"><span>Только изделия с материалом <b>«${esc(fm.name)}»</b></span><button class="btn sm" onclick="ui.fm=null;ui.lim=150;render()">✕ Снять отбор</button><button class="btn sm" onclick="go('mat')">← К материалам</button></div>`:''}</div>
   <div class="card" style="padding:0;margin-top:16px"><div class="scroll-x"><table><thead><tr><th class="no-print sel-c"><input type="checkbox" id="sel_all" title="Выбрать все найденные (${rows.length})" ${rows.length&&rows.every(r=>ui.sel.has(r.p.id))?'checked':''} ${rows.length?'':'disabled'}></th><th>Артикул</th><th>Наименование</th><th class="n">Материалы</th><th class="n">Упаковка</th><th class="n">ЗПТ</th><th class="n">Себестоимость</th><th class="n">¥ доля</th><th class="n">Коэф.</th><th class="n">Расчётная цена</th><th class="n">Окончательная цена</th><th class="n">Со скидкой</th><th class="n">Наценка</th></tr></thead><tbody>
-  ${rows.slice(0,ui.lim).map(r=>{ const p=r.p,c=r.c; return `<tr class="click ${r.l?'r-'+r.l:''}${p.status==='work'?' inwork':''}" onclick="dlgProd('${p.id}')" title="${esc((ip[p.id]||[]).map(i=>i.text).join('\n'))}">
-    <td class="no-print sel-c" onclick="event.stopPropagation()"><input type="checkbox" data-sel="${p.id}" ${ui.sel.has(p.id)?'checked':''}></td><td style="white-space:nowrap">${esc(p.art)}${(p.zptItems||[]).length?' <span class="pill" title="ЗПТ набрана из калькуляций">К</span>':''}</td><td>${esc(p.name)}${ui.pg==='all'&&grpOf(p)?` <span class="pill grp">${esc(PG(p.grp).name)}</span>`:''}${p.mod?`<div class="hint">изменил ${esc(p.mod.by)}, ${metaTime(p.mod.at)}</div>`:''}</td><td class="n">${nf(c.mat+c.other)}</td><td class="n">${nf(c.pack)}</td><td class="n">${nf(c.zpt)}</td><td class="n"><b>${nf(c.total)}</b></td>
-    <td class="n">${c.cny?nf(c.cny/c.total*100,0)+'%':'—'}</td><td class="n">${nfa(p.coef,2)}</td><td class="n">${nf(r.cp)}</td><td class="n"><b>${nf(p.price)}</b></td><td class="n">${nf(discPrice(p))}</td><td class="n ${r.mg!=null&&r.mg<S.settings.minMargin?'down':''}">${pct(r.mg,0)}</td></tr>`; }).join('')}</tbody></table>
-  ${rows.length>ui.lim?`<div class="empty"><button class="btn" onclick="ui.lim+=300;render()">Показать ещё</button></div>`:''}${rows.length?'':'<div class="empty">Ничего не найдено.</div>'}</div></div>`;
+  ${body}</tbody></table>
+  ${more?`<div class="empty"><button class="btn" onclick="ui.lim+=300;render()">Показать ещё</button></div>`:''}${rows.length?'':'<div class="empty">Ничего не найдено.</div>'}</div></div>`;
   const pq=document.getElementById('pq'); pq.oninput=()=>{ ui.q=pq.value; ui.lim=150; renderProd(m); const e=document.getElementById('pq'); e.focus(); e.setSelectionRange(e.value.length,e.value.length); };
   document.getElementById('pf').onchange=e=>{ ui.f=e.target.value; ui.lim=150; render(); };
   document.getElementById('ps').onchange=e=>{ ui.sort=e.target.value; render(); };
   document.getElementById('pg').onchange=e=>{ ui.pg=e.target.value; ui.lim=150; render(); };
   // выбор изделий галочками: «выбрать все» берёт все найденные, а не только показанные на экране
   m.querySelectorAll('[data-sel]').forEach(b=>b.onchange=()=>{ b.checked?ui.sel.add(b.dataset.sel):ui.sel.delete(b.dataset.sel); renderProd(m); });
+  // заголовок группы: щелчок сворачивает/разворачивает, галочка выбирает всю группу
+  m.querySelectorAll('.grp-h').forEach(tr=>tr.onclick=e=>{ if(e.target.closest('input')) return; const c=pgClosed(), id=tr.dataset.gt; c.has(id)?c.delete(id):c.add(id); pgSave(c); renderProd(m); });
+  m.querySelectorAll('[data-gsel]').forEach(b=>b.onchange=()=>{ for(const r of rows) if((grpOf(r.p)||'none')===b.dataset.gsel) b.checked?ui.sel.add(r.p.id):ui.sel.delete(r.p.id); renderProd(m); });
+  const gf=document.getElementById('g_fold'); if(gf) gf.onclick=()=>{ const all=[...S.pgroups.map(g=>g.id),'none'], c=pgClosed(), close=gf.textContent==='Свернуть все'; pgSave(new Set(close?all:[])); renderProd(m); };
   const sa=document.getElementById('sel_all'); sa.onchange=()=>{ for(const r of rows) sa.checked?ui.sel.add(r.p.id):ui.sel.delete(r.p.id); renderProd(m); };
   const sg=document.getElementById('sel_go'); if(sg){ document.getElementById('sel_clr').onclick=()=>{ ui.sel.clear(); renderProd(m); };
     sg.onclick=()=>{ const v=document.getElementById('sel_to').value; if(!v) return toast('Выберите группу');
