@@ -1,6 +1,6 @@
 'use strict';
 /* Оболочка «Цены на продукцию»: главная, разделы (цены, калькуляции, расценки цехов), общая копия, автообновление.
-   Разделы — отдельные страницы во фреймах: у каждого свои данные в хранилище браузера, связь — через него же. */
+   Разделы: отдельные страницы во фреймах: у каждого свои данные в хранилище браузера, связь: через него же. */
 const APP_VERSION = /*__VERSION__*/0;
 const APP_BUILT = /*__BUILT__*/'';
 const DEFAULT_UPDATE_URL = /*__UPDATE_URL__*/'';
@@ -30,14 +30,14 @@ const ICON = {
 };
 const ico=(n,s=18)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const nf=(x,d=0)=>x==null||!isFinite(x)?'—':x.toLocaleString('ru-RU',{minimumFractionDigits:d,maximumFractionDigits:d});
-const fd=s=>s?String(s).slice(0,10).split('-').reverse().join('.'):'—';
+const nf=(x,d=0)=>x==null||!isFinite(x)?'нет':x.toLocaleString('ru-RU',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fd=s=>s?String(s).slice(0,10).split('-').reverse().join('.'):'нет';
 function plural(n,a,b,c){ n=Math.abs(n)%100; const m=n%10; return n>10&&n<20?c:m>1&&m<5?b:m===1?a:c; }
 const LS={get:k=>{try{return localStorage.getItem(k);}catch(e){return null;}},set:(k,v)=>{try{localStorage.setItem(k,v);return true;}catch(e){return false;}},del:k=>{try{localStorage.removeItem(k);}catch(e){}}};
 
 /* ---------- каркас ---------- */
 document.title='Цены на продукцию';
-document.head.insertAdjacentHTML('beforeend',`<style>${THEME}${SHELL_CSS()}</style>`);
+document.head.insertAdjacentHTML('beforeend',`<style>${THEME}${SHELL_CSS()}${NEWS_CSS()}</style>`);
 document.body.innerHTML=`
 <div class="top"><div class="brand"><span class="logo">₽</span><span><b>Цены на продукцию</b><small>цех 1 · цех 2 · калькуляции</small></span></div>
   <nav class="sec" id="sec"></nav>
@@ -91,7 +91,7 @@ function homeRender(){
   if(ps.low) att.push({k:'warn',icon:'alert',t:`Наценка ниже ${ps.minMargin}%: ${ps.low} ${plural(ps.low,'изделие','изделия','изделий')}`,d:'Цена со скидкой едва покрывает себестоимость.',b:'Показать',a:"show('price');api('price').filter('low')"});
   const rateErr=c1.err+c2.rateErr; if(rateErr) att.push({k:'err',icon:'alert',t:`Ошибки в расценках: ${rateErr}`,d:'Расценки с ошибками в калькуляции попадают неверно.',b:'Проверка',a:c1.err?"show('c1','chk')":"show('c2','chk')"});
   if(c2.calcErr) att.push({k:'err',icon:'alert',t:`Ошибки в калькуляциях: ${c2.calcErr}`,d:'Например, «?» вместо расценки или пустое количество.',b:'Проверка',a:"show('c2','chk')"});
-  const work=inWorkAll(); if(work.length) att.unshift({k:'work',icon:'work',t:`В работе ${work.length} ${plural(work.length,'позиция','позиции','позиций')} — ждут подтверждения`,d:work.slice(0,3).map(w=>w.label).join(' · ')+(work.length>3?' …':''),b:'Показать',a:'dlgWork()'});
+  const work=inWorkAll(); if(work.length) att.unshift({k:'work',icon:'work',t:`В работе ${work.length} ${plural(work.length,'позиция','позиции','позиций')}, ждут подтверждения`,d:work.slice(0,3).map(w=>w.label).join(' · ')+(work.length>3?' …':''),b:'Показать',a:'dlgWork()'});
   const lb=[ps.backup,c1.backup,c2.backup].filter(Boolean).sort()[0];
   if(!LS.get('ceny.backupAll')) att.push({k:'info',icon:'save',t:'Копия данных ни разу не сохранялась',d:DESK?'Приложение само сохраняет копию раз в день в «Документы». Отдельная копия переносит данные на другой компьютер.':'Данные хранятся только в этом браузере. Копия переносит их на другой компьютер и спасает при очистке браузера.',b:'Сохранить копию',a:'backupAll()'});
   if(UPD.ready) att.unshift({k:'ok',icon:'up',t:`Готова новая версия программы: ${UPD.ready.version}`,d:UPD.ready.notes||'Ваши данные не меняются.',b:'Перезапустить',a:'location.reload()'});
@@ -123,7 +123,7 @@ function notice(html,kind){ const n=document.getElementById('notice'); n.innerHT
 addEventListener('message',e=>{ const m=e.data; if(!m||typeof m!=='object') return;
   if(m.t==='rates'){ // повышение или отмена в расценках цеха
     setTimeout(()=>{ const z=api('price')?.stats().zpt; refresh();
-      notice(`<span class="aic">${ico('up',16)}</span><span><b>${esc(m.shop)}: ${esc(m.title)}.</b> Калькуляции пересчитаны${z&&z.n?` — у ${z.n} ${plural(z.n,'изделия','изделий','изделий')} изменение больше порога, пересмотрите цены`:', цены в изделиях не менялись'}.</span>${z&&z.n?`<button class="btn sm pri" onclick="show('price');api('price').openZpt();this.closest('.nt').remove()">Проверить цены</button>`:''}`,'warn'); },600); }
+      notice(`<span class="aic">${ico('up',16)}</span><span><b>${esc(m.shop)}: ${esc(m.title)}.</b> Калькуляции пересчитаны${z&&z.n?`: у ${z.n} ${plural(z.n,'изделия','изделий','изделий')} изменение больше порога, пересмотрите цены`:', цены в изделиях не менялись'}.</span>${z&&z.n?`<button class="btn sm pri" onclick="show('price');api('price').openZpt();this.closest('.nt').remove()">Проверить цены</button>`:''}`,'warn'); },600); }
   if(m.t==='changed') refresh(); });
 
 /* ---------- копия всех данных ---------- */
@@ -142,7 +142,7 @@ function restoreAll(){
   inp.onchange=()=>{ const f=inp.files[0]; if(!f) return; f.text().then(t=>{ let d; try{ d=JSON.parse(t); }catch(e){ alert('Файл не читается.'); return; }
     if(!d||d.kind!=='ceny-produkcii-backup'||!d.data){ alert('Это не копия программы «Цены на продукцию». Копию отдельного раздела загрузите в его «Настройках».'); return; }
     const ok=(id,x)=>x&&(id==='price'?Array.isArray(x.prods)&&x.mats:Array.isArray(x.groups)&&Array.isArray(x.ops));
-    const bad=Object.keys(KEYS).filter(id=>d.data[id]&&!ok(id,d.data[id])); if(bad.length){ alert('Копия повреждена ('+bad.join(', ')+') — ничего не изменено.'); return; }
+    const bad=Object.keys(KEYS).filter(id=>d.data[id]&&!ok(id,d.data[id])); if(bad.length){ alert('Копия повреждена ('+bad.join(', ')+'), ничего не изменено.'); return; }
     if(!confirm(`Заменить все данные копией от ${new Date(d.saved).toLocaleString('ru-RU')}?`)) return;
     for(const id in KEYS) if(d.data[id]) LS.set(KEYS[id],JSON.stringify(d.data[id]));
     if(Array.isArray(d.users)&&d.users.length) LS.set('ceny.users',JSON.stringify(d.users));
@@ -181,7 +181,7 @@ function dlgSettings(){
   <div class="sd-b"><label><span>Адрес обновлений (GitHub Pages)</span><input type="text" id="u_url" value="${esc(updUrl())}" placeholder="https://имя.github.io/репозиторий/"></label>
     <p class="muted">Программа раз в несколько часов смотрит, нет ли там новой версии, и скачивает только код. Оклады, цены и калькуляции остаются в этом браузере.</p>
     <p>Версия ${APP_VERSION} от ${fd(APP_BUILT)}${+LS.get('ceny.code.v')>APP_VERSION?`, работает обновление ${LS.get('ceny.code.v')}`:''}. Статус: ${esc(UPD.status)}.</p>
-    <div class="row"><button class="btn" id="u_chk">Проверить сейчас</button>${+LS.get('ceny.code.v')>APP_VERSION?'<button class="btn" id="u_reset">Вернуть версию из файла</button>':''}</div>
+    <div class="row"><button class="btn" id="u_chk">Проверить сейчас</button><button class="btn" onclick="sdlg.close();dlgNews()">Что нового в версии ${APP_VERSION}</button>${+LS.get('ceny.code.v')>APP_VERSION?'<button class="btn" id="u_reset">Вернуть версию из файла</button>':''}</div>
     ${DESK?`<hr><b>Приложение</b><p class="muted" id="d_info">…</p><div class="row"><button class="btn" id="d_chk">Проверить обновление приложения</button><button class="btn" onclick="DESK.openBackups()">Открыть папку автокопий</button></div>`:''}
     <hr><b>Данные</b><p class="muted">Копия сохраняет все три раздела одним файлом.${DESK?' Кроме того, приложение само сохраняет копию раз в день, если данные менялись (хранятся 60 последних).':''}</p>
     <div class="row"><button class="btn pri" onclick="backupAll()">Сохранить копию</button><button class="btn" onclick="restoreAll()">Загрузить копию</button></div></div>
@@ -203,18 +203,18 @@ function ME(){ try{ return JSON.parse(LS.get('ceny.user')||'null'); }catch(e){ r
 async function pwHash(salt,pw){ const h=await sha256(salt+':'+pw); if(h) return h; let x=0; const s=salt+':'+pw; for(let i=0;i<s.length;i++) x=(x*31+s.charCodeAt(i))|0; return 'x'+x; }
 const mkSalt=()=>Math.random().toString(36).slice(2)+Date.now().toString(36);
 function startLogin(){ LS.del('ceny.user'); document.getElementById('t_username').textContent='вход…'; loginScreen(); }
-function setMe(u){ LS.set('ceny.user',JSON.stringify({id:u.id,name:u.name})); document.getElementById('t_username').textContent=u.name; document.getElementById('login').hidden=true; refresh(); }
+function setMe(u){ LS.set('ceny.user',JSON.stringify({id:u.id,name:u.name})); document.getElementById('t_username').textContent=u.name; document.getElementById("login").hidden=true; refresh(); maybeNews(); }
 function loginScreen(err){
   const L=document.getElementById('login'), us=USERS(); L.hidden=false;
   if(us.length<2){
-    L.innerHTML=`<div class="lg"><div class="lgbox"><div class="logo big">₽</div><h1>Пользователи программы</h1><p>Программой пользуются два человека. Каждый входит под собой — так у каждой позиции видно, кто её менял последним.</p>
+    L.innerHTML=`<div class="lg"><div class="lgbox"><div class="logo big">₽</div><h1>Пользователи программы</h1><p>Программой пользуются два человека. Каждый входит под собой, поэтому у каждой позиции видно, кто её менял последним.</p>
       ${[0,1].map(i=>`<div class="lgrow"><b>Пользователь ${i+1}</b><input type="text" id="un${i}" placeholder="Имя, например «Ирина»" value="${esc((us[i]||{}).name||'')}"><input type="password" id="up${i}" placeholder="Пароль, не короче 4 символов"></div>`).join('')}
       <div class="lgerr" id="lgerr">${esc(err||'')}</div><button class="btn pri wide" id="lg_go">Создать и войти первым</button></div></div>`;
     document.getElementById('lg_go').onclick=async()=>{ const E=document.getElementById('lgerr');
       const rows=[0,1].map(i=>({name:document.getElementById('un'+i).value.trim(),pw:document.getElementById('up'+i).value}));
       if(rows.some(r=>!r.name)) return E.textContent='Укажите имена обоих пользователей.';
       if(rows[0].name.toLowerCase()===rows[1].name.toLowerCase()) return E.textContent='Имена должны различаться.';
-      if(rows.some(r=>r.pw.length<4)) return E.textContent='Пароль — не короче 4 символов.';
+      if(rows.some(r=>r.pw.length<4)) return E.textContent='Пароль: не короче 4 символов.';
       const list=[]; for(const r of rows){ const s=mkSalt(); list.push({id:'u'+Math.random().toString(36).slice(2,8),name:r.name,salt:s,hash:await pwHash(s,r.pw)}); }
       LS.set('ceny.users',JSON.stringify(list)); setMe(list[0]); };
     return;
@@ -241,7 +241,7 @@ document.getElementById('t_user').onclick=()=>{ const me=ME(); if(!me){ loginScr
   $('us_sw').onclick=()=>{ d.close(); startLogin(); };
   $('us_pw').onclick=async()=>{ const list=USERS(), u=list.find(x=>x.id===me.id); if(!u) return;
     if(await pwHash(u.salt,$('us_old').value)!==u.hash) return $('us_err').textContent='Текущий пароль неверный.';
-    if($('us_new').value.length<4) return $('us_err').textContent='Новый пароль — не короче 4 символов.';
+    if($('us_new').value.length<4) return $('us_err').textContent='Новый пароль: не короче 4 символов.';
     u.salt=mkSalt(); u.hash=await pwHash(u.salt,$('us_new').value); LS.set('ceny.users',JSON.stringify(list)); d.close(); toastS('Пароль изменён'); };
   $('us_rn').onclick=()=>{ const list=USERS(), u=list.find(x=>x.id===me.id), n=$('us_name').value.trim(); if(!u||!n) return;
     if(list.some(x=>x!==u&&x.name.toLowerCase()===n.toLowerCase())) return $('us_err').textContent='Такое имя уже есть.';
@@ -253,16 +253,17 @@ const SECNAME={price:'Цены и материалы',c1:'Расценки це�
 function inWorkAll(){ const out=[]; for(const k of ['price','c1','c2']){ const a=api(k); if(a&&a.inwork) out.push(...a.inwork(k)); } return out.sort((a,b)=>(b.at||'').localeCompare(a.at||'')); }
 function dlgWork(){ const list=inWorkAll(), d=document.getElementById('sdlg');
   const tab=w=>w.list==='calcs'?['c2','calc']:w.list==='mats'?['price','mat']:w.kind==='price'?['price','prod']:[w.kind,'rates'];
-  d.innerHTML=`<div class="sd-h"><b>В работе — ждут подтверждения</b><button class="tbtn icon" onclick="sdlg.close()">✕</button></div>
+  d.innerHTML=`<div class="sd-h"><b>В работе: ждут подтверждения</b><button class="tbtn icon" onclick="sdlg.close()">✕</button></div>
   <div class="sd-b"><p class="muted">Позиция попадает сюда, когда её изменили в карточке или взяли в работу. Подтверждают в карточке позиции.</p>
   ${list.length?`<div class="wl">${list.map(w=>{ const t=tab(w); return `<div class="wi"><div><b>${esc(w.label)}</b><span>${esc(SECNAME[w.kind])} · ${esc(w.by||'')}${w.at?', '+new Date(w.at).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'}):''}</span></div><button class="btn sm" onclick="sdlg.close();show('${t[0]==='c2'&&t[1]==='calc'?'calc':t[0]}','${t[1]}')">Открыть раздел</button></div>`; }).join('')}</div>`:'<p>Ничего нет.</p>'}</div>`;
   d.showModal(); }
 function recentHtml(){ const all=[];
   for(const k of ['price','c1','c2']){ const a=api(k); if(a&&a.log) for(const l of a.log()) all.push({...l,k}); }
   all.sort((a,b)=>(b.ts||'').localeCompare(a.ts||'')); const top=all.slice(0,10); if(!top.length) return '';
-  return `<h2>Последние изменения</h2><div class="recent">${top.map(l=>`<div class="ri"><span class="rt">${new Date(l.ts).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</span><span class="rb">${esc(l.by||'—')}</span><span class="rs">${esc(SECNAME[l.k])}</span><span class="rx">${esc(l.text)}</span></div>`).join('')}</div>`; }
+  return `<h2>Последние изменения</h2><div class="recent">${top.map(l=>`<div class="ri"><span class="rt">${new Date(l.ts).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</span><span class="rb">${esc(l.by||'нет')}</span><span class="rs">${esc(SECNAME[l.k])}</span><span class="rx">${esc(l.text)}</span></div>`).join('')}</div>`; }
 
 function SHELL_CSS(){ return `
+.top :focus-visible{outline:none;box-shadow:0 0 0 2px #fff,0 0 0 4px rgba(91,140,255,.6)}
 html,body{height:100%}body{margin:0;background:var(--bg);overflow:hidden;display:flex;flex-direction:column}
 .top{flex:none;display:flex;align-items:center;gap:18px;padding:0 18px;height:60px;background:#101a2e;color:#fff;z-index:3}
 .brand{display:flex;align-items:center;gap:10px;white-space:nowrap}.brand b{display:block;font-size:15px}.brand small{display:block;font-size:11px;color:#9fb0d1}
@@ -294,7 +295,7 @@ html,body{height:100%}body{margin:0;background:var(--bg);overflow:hidden;display
 .how{margin-top:22px;padding:14px 16px;border-radius:12px;background:#eef2fb;color:#34425e;font-size:13px}
 .foot{margin-top:18px;color:var(--muted);font-size:12px}.loading{padding:60px;text-align:center;color:var(--muted)}
 #sdlg{border:0;border-radius:16px;padding:0;width:min(560px,94vw)}.sd-h,.sd-f{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 18px;border-bottom:1px solid var(--line)}.sd-f{border:0;border-top:1px solid var(--line);justify-content:flex-end}
-.sd-b{padding:16px 18px}.sd-b label span{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}.sd-b input{width:100%;border:1px solid #d4d9e3;border-radius:9px;padding:8px 10px;font:inherit;box-sizing:border-box}
+.sd-b{padding:16px 18px}.sd-b label span{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}.sd-b input{width:100%;border:1px solid var(--field-line);border-radius:9px;padding:8px 10px;font:inherit;box-sizing:border-box}
 .sd-b hr{border:0;border-top:1px solid var(--line);margin:16px 0}.muted{color:var(--muted);font-size:13px}.row{display:flex;gap:8px;flex-wrap:wrap}
 .btn{border:1px solid var(--line);background:var(--panel);padding:7px 12px;border-radius:10px;cursor:pointer;white-space:nowrap;font:inherit;color:inherit;display:inline-flex;align-items:center;gap:6px}
 .btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}.btn.sm{padding:5px 10px;font-size:13px}

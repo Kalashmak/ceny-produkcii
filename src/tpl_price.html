@@ -220,11 +220,11 @@ function pgSave(c){ PGC=c; try{ localStorage.setItem('ceny.pgClosed',JSON.string
 function usedBy(col){ return S.prods.filter(p=>p.items.some(i=>i.m===col)); }
 
 /* ===================== формат ===================== */
-const nf=(x,d=2)=> x==null||!isFinite(x)? '—' : x.toLocaleString('ru-RU',{minimumFractionDigits:d,maximumFractionDigits:d});
-const nfa=(x,max=4)=> x==null||!isFinite(x)? '—' : x.toLocaleString('ru-RU',{maximumFractionDigits:max});
-const pct=(x,d=1)=> x==null||!isFinite(x)? '—' : (x>0?'+':'')+nf(x,d)+'%';
+const nf=(x,d=2)=> x==null||!isFinite(x)? 'нет' : x.toLocaleString('ru-RU',{minimumFractionDigits:d,maximumFractionDigits:d});
+const nfa=(x,max=4)=> x==null||!isFinite(x)? 'нет' : x.toLocaleString('ru-RU',{maximumFractionDigits:max});
+const pct=(x,d=1)=> x==null||!isFinite(x)? 'нет' : (x>0?'+':'')+nf(x,d)+'%';
 const pcls=x=> x>0.05?'up':x<-0.05?'down':'';
-const fd=s=> s? s.split('-').reverse().join('.') : '—';
+const fd=s=> s? s.split('-').reverse().join('.') : 'нет';
 const esc=s=> String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rub=x=>nf(x,2)+' ₽';
 function num(v){
@@ -291,7 +291,7 @@ function calcByArt(art){ if(!ZPT2||!ZPT2.calcs) return null; const k=nart(art); 
 function checkProd(p, c){
   const out=[], E=t=>out.push({level:'error',text:t}), W=t=>out.push({level:'warn',text:t}), s=S.settings;
   c=c||cost(p);
-  if(p.xerr==='#REF!') E('В Excel формула ссылалась на удалённую ячейку (#ССЫЛКА!): себестоимость не считалась. Здесь посчитано то, что уцелело, — проверьте состав.');
+  if(p.xerr==='#REF!') E('В Excel формула ссылалась на удалённую ячейку (#ССЫЛКА!): себестоимость не считалась. Здесь посчитано то, что уцелело, проверьте состав.');
   if(p.xerr==='#DIV/0!') E('В Excel делилось на ноль (#ДЕЛ/0!): не указано, сколько штук в упаковке. Проверьте упаковку.');
   if(p.xerr==='#VALUE!'&&!p.text?.some(t=>!t.startsWith('IB10'))) W('В Excel себестоимость не считалась (#ЗНАЧ!): цена печати на стороне была записана текстом. Здесь подставлена цена из справочника.');
   if(p.text?.some(t=>!t.startsWith('IB10'))) E(`В Excel в расчёт попал текст вместо числа: ${p.text.filter(t=>!t.startsWith('IB10')).join(', ')}.`);
@@ -299,21 +299,21 @@ function checkProd(p, c){
   if(!(isFinite(p.zpt)&&p.zpt>=0)) E('ЗПТ должна быть числом.');
   for(const it of p.zptItems||[]){ if(!(it.qty>0)) E('Количество калькуляции в зарплатной части должно быть больше нуля.');
     if(ZPT2&&ZPT2.calcs&&!calcRec(it.id)) E(`Калькуляция, из которой набрана ЗПТ, удалена в цехе 2 (было ${nf(it.v)} ₽). Выберите другую.`); }
-  if(!(dmaxOf(p)>=0&&dmaxOf(p)<100)) E('Максимальная скидка — от 0 до 99%.');
+  if(!(dmaxOf(p)>=0&&dmaxOf(p)<100)) E('Максимальная скидка: от 0 до 99%.');
   for(const it of p.items){ const m=M(it.m); if(!m){ E('В составе материал, которого нет в справочнике.'); continue; }
     const q=itemQty(p,it); if(!(q>0)) E(`«${m.name}»: количество должно быть больше нуля.`);
     if(it.lvl&&!(p[LVLK[it.lvl]]>0)) E(`«${m.name}»: не указано, сколько штук в упаковке «${LVL[it.lvl]}».`);
-    if(it.dbl) W(`«${m.name}» учтён дважды — в упаковке единицы и в групповой (в Excel формула упаковки вычла не тот столбец). Удалите лишнюю строку, если это ошибка.`); }
-  for(const x of prodReview(p)) W(`Цена составляющей «${x.name}» изменилась на ${x.ch==null?'—':pct(x.ch)} (в артикуле ${nf(x.a,3)} ₽, сейчас ${nf(x.b,3)} ₽) — больше ${x.lim}%. Пересмотрите цену изделия.`);
-  if(p.print&&p.printIn===0) W(`Печать на стороне ${rub(p.print)} вписана, но в Excel в себестоимость не входила. Здесь тоже не учтена — включите, если нужна.`);
+    if(it.dbl) W(`«${m.name}» учтён дважды: в упаковке единицы и в групповой (в Excel формула упаковки вычла не тот столбец). Удалите лишнюю строку, если это ошибка.`); }
+  for(const x of prodReview(p)) W(`Цена составляющей «${x.name}» изменилась на ${x.ch==null?'нет':pct(x.ch)} (в артикуле ${nf(x.a,3)} ₽, сейчас ${nf(x.b,3)} ₽), больше ${x.lim}%. Пересмотрите цену изделия.`);
+  if(p.print&&p.printIn===0) W(`Печать на стороне ${rub(p.print)} вписана, но в Excel в себестоимость не входила. Здесь тоже не учтена, включите, если нужна.`);
   if(p.price==null) W('Нет окончательной цены.');
   else {
     const d=discPrice(p), mg=margin(p,c);
     const dn=d/(1+vatOf(p)/100);
-    if(dn<c.total) E(`Цена с максимальной скидкой без НДС ${rub(dn)} ниже себестоимости ${rub(c.total)} — убыток ${rub(c.total-dn)} с изделия.`);
-    else if(mg<s.minMargin) W(`Наценка цены со скидкой над себестоимостью ${pct(mg)} — меньше порога ${s.minMargin}%.`);
+    if(dn<c.total) E(`Цена с максимальной скидкой без НДС ${rub(dn)} ниже себестоимости ${rub(c.total)}, убыток ${rub(c.total-dn)} с изделия.`);
+    else if(mg<s.minMargin) W(`Наценка цены со скидкой над себестоимостью ${pct(mg)}, меньше порога ${s.minMargin}%.`);
     const cp=calcPrice(p,c), dv=(p.price/cp-1)*100;
-    if(Math.abs(dv)>s.warnPriceDev) W(`Окончательная цена ${rub(p.price)} отличается от цены по формуле ${rub(cp)} на ${pct(dv)} — пересчитайте (Курс и зарплата → «Пересчитать окончательные цены») или откройте и сохраните изделие.`);
+    if(Math.abs(dv)>s.warnPriceDev) W(`Окончательная цена ${rub(p.price)} отличается от цены по формуле ${rub(cp)} на ${pct(dv)}: пересчитайте (Курс и зарплата → «Пересчитать окончательные цены») или откройте и сохраните изделие.`);
   }
   return out;
 }
@@ -344,7 +344,7 @@ function render(){
   document.getElementById('rate').innerHTML=`Курс юаня <b>${nfa(S.settings.cny,4)} ₽</b>`;
   const b=document.getElementById('banner'), lb=S.meta&&S.meta.backup, ch=S.meta&&S.meta.changed;
   let h=''; const zs=reviewSummary();
-  if(zs.n) h+=`<div class="banner zpt"><span class="bi">₽↑</span><span><b>Пересмотрите цены:</b> у ${zs.n} ${plural(zs.n,'изделия','изделий','изделий')} материал или калькуляция изменились больше порога (${S.settings.warnMatJump}% / ${S.settings.warnCalcJump}%)${zs.med!=null?', себестоимость изменится в среднем на '+pct(zs.med):''}${zs.low?` — у ${zs.low} наценка упадёт ниже ${S.settings.minMargin}%`:''}. Цены в изделиях не менялись.</span><button class="btn sm pri" onclick="dlgReview()">Посмотреть</button></div>`;
+  if(zs.n) h+=`<div class="banner zpt"><span class="bi">₽↑</span><span><b>Пересмотрите цены:</b> у ${zs.n} ${plural(zs.n,'изделия','изделий','изделий')} материал или калькуляция изменились больше порога (${S.settings.warnMatJump}% / ${S.settings.warnCalcJump}%)${zs.med!=null?', себестоимость изменится в среднем на '+pct(zs.med):''}${zs.low?`: у ${zs.low} наценка упадёт ниже ${S.settings.minMargin}%`:''}. Цены в изделиях не менялись.</span><button class="btn sm pri" onclick="dlgReview()">Посмотреть</button></div>`;
   if(ne) h+=`<div class="banner" style="background:var(--err-soft);color:var(--err);border-color:#f2c4c6"><b>${ne} ${plural(ne,'ошибка','ошибки','ошибок')} в данных.</b> По изделиям с ошибками цене верить нельзя. <button class="btn sm" onclick="go('chk')">Показать</button></div>`;
   if(ch&&(!lb||new Date(ch)>new Date(lb))&&(Date.now()-new Date(lb||S.meta.created||0))>7*864e5) h+=`<div class="banner">Данные хранятся только в этом браузере. Сохраните копию. <button class="btn sm" onclick="backup()">Сохранить копию</button></div>`;
   b.innerHTML=h;
@@ -374,7 +374,7 @@ function renderProd(m){
   const grouped=ui.pg==='all'&&S.pgroups.length>0;
   const rowHtml=r=>{ const p=r.p,c=r.c; return `<tr class="click ${r.l?'r-'+r.l:''}${p.status==='work'?' inwork':''}" onclick="dlgProd('${p.id}')" title="${esc((ip[p.id]||[]).map(i=>i.text).join('\n'))}">
     <td class="no-print sel-c" onclick="event.stopPropagation()"><input type="checkbox" data-sel="${p.id}" ${ui.sel.has(p.id)?'checked':''}></td><td style="white-space:nowrap">${esc(p.art)}${(p.zptItems||[]).length?' <span class="pill" title="ЗПТ набрана из калькуляций">К</span>':''}</td><td>${esc(p.name)}${ui.pg==='all'&&!grouped&&grpOf(p)?` <span class="pill grp">${esc(PG(p.grp).name)}</span>`:''}${p.mod?`<div class="hint">изменил ${esc(p.mod.by)}, ${metaTime(p.mod.at)}</div>`:''}</td><td class="n">${nf(c.mat+c.other)}</td><td class="n">${nf(c.pack)}</td><td class="n">${nf(c.zpt)}</td><td class="n"><b>${nf(c.total)}</b></td>
-    <td class="n">${c.cny?nf(c.cny/c.total*100,0)+'%':'—'}</td><td class="n">${nf(minPrice(p,c))}</td><td class="n">${nf(r.cp)}</td><td class="n"><b>${nf(p.price)}</b></td><td class="n">${nf(discPrice(p))}</td><td class="n ${r.mg!=null&&r.mg<S.settings.minMargin?'down':''}">${pct(r.mg,0)}</td></tr>`; };
+    <td class="n">${c.cny?nf(c.cny/c.total*100,0)+'%':'нет'}</td><td class="n">${nf(minPrice(p,c))}</td><td class="n">${nf(r.cp)}</td><td class="n"><b>${nf(p.price)}</b></td><td class="n">${nf(discPrice(p))}</td><td class="n ${r.mg!=null&&r.mg<S.settings.minMargin?'down':''}">${pct(r.mg,0)}</td></tr>`; };
   let body='', more=false;
   if(grouped){ let left=ui.lim; const filt=!!(q||fm||ui.f!=='all');
     const secs=[...S.pgroups,{id:'none',name:'Без группы'}];
@@ -385,14 +385,14 @@ function renderProd(m){
         +(open&&!rs.length?`<tr><td></td><td colspan="12" class="muted">В группе пока нет изделий. Отметьте изделия галочками и нажмите «Переместить».</td></tr>`:'')+shown.map(rowHtml).join(''); }).join(''); }
   else { body=rows.slice(0,ui.lim).map(rowHtml).join(''); more=rows.length>ui.lim; }
   m.innerHTML=`<div class="card"><div class="row"><h3 style="margin:0;flex:1">Цены на продукцию</h3><button class="btn pri no-print" onclick="dlgProd(null)">+ Изделие</button></div>
-    <div class="muted" style="margin:6px 0 12px">Себестоимость = материалы (количество × цена, принятая в изделии) + упаковка + ЗПТ. Правка справочника или калькуляции цены изделий не меняет — если составляющая изменилась больше порога из Параметров, программа попросит пересмотреть цену. Цена по формуле = себестоимость × (1 + маржинальность группы) ÷ (1 − макс. скидка) + НДС; окончательная записывается при сохранении изделия. <span class="pill cny">¥</span> — доля себестоимости, которая зависит от курса юаня.</div>
+    <div class="muted" style="margin:6px 0 12px">Себестоимость = материалы (количество × цена, принятая в изделии) + упаковка + ЗПТ. Правка справочника или калькуляции цены изделий не меняет: если составляющая изменилась больше порога из Параметров, программа попросит пересмотреть цену. Цена по формуле = себестоимость × (1 + маржинальность группы) ÷ (1 − макс. скидка) + НДС; окончательная записывается при сохранении изделия. <span class="pill cny">¥</span>: доля себестоимости, которая зависит от курса юаня.</div>
     <div class="toolbar no-print" style="margin:0"><input type="text" id="pq" placeholder="Артикул или название" value="${esc(ui.q)}">
     <select id="pf" style="width:auto">${[['all','все изделия'],['iss','с замечаниями'],['err','с ошибками'],['rev','нужно пересмотреть цену'],['low','наценка ниже порога'],['cny','от курса зависит больше 30%']].map(([v,t])=>`<option value="${v}" ${ui.f===v?'selected':''}>${t}</option>`).join('')}</select>
     <select id="ps" style="width:auto">${[['art','как в Excel'],['mg','по наценке, сначала низкая'],['cny','по доле курса'],['zpt','по доле ЗПТ']].map(([v,t])=>`<option value="${v}" ${ui.sort===v?'selected':''}>${t}</option>`).join('')}</select>
     <select id="pg" style="width:auto" title="Группа изделий"><option value="all" ${ui.pg==='all'?'selected':''}>все группы</option>${S.pgroups.map(g=>`<option value="${g.id}" ${ui.pg===g.id?'selected':''}>${esc(g.name)} · ${gc[g.id]||0}</option>`).join('')}<option value="none" ${ui.pg==='none'?'selected':''}>без группы · ${gNone}</option></select>
     <button class="btn" onclick="dlgGroups()">Группы…</button>${grouped?`<button class="btn" id="g_fold" title="Свернуть или развернуть все группы">${S.pgroups.every(g=>pgClosed().has(g.id))?'Развернуть все':'Свернуть все'}</button>`:''}
     <span class="muted">${rows.length} из ${S.prods.length}</span></div>
-    ${ui.sel.size?`<div class="fm-chip sel-bar no-print"><span>Выбрано изделий: <b>${ui.sel.size}</b></span><select id="sel_to" style="width:auto"><option value="">— в какую группу —</option>${S.pgroups.map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join('')}<option value="__none">убрать из группы</option><option value="__new">новая группа…</option></select><button class="btn sm pri" id="sel_go">Переместить</button><button class="btn sm" id="sel_clr">Снять выделение</button></div>`:''}
+    ${ui.sel.size?`<div class="fm-chip sel-bar no-print"><span>Выбрано изделий: <b>${ui.sel.size}</b></span><select id="sel_to" style="width:auto"><option value="">Выберите группу…</option>${S.pgroups.map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join('')}<option value="__none">убрать из группы</option><option value="__new">новая группа…</option></select><button class="btn sm pri" id="sel_go">Переместить</button><button class="btn sm" id="sel_clr">Снять выделение</button></div>`:''}
     ${fm?`<div class="fm-chip no-print"><span>Только изделия с материалом <b>«${esc(fm.name)}»</b></span><button class="btn sm" onclick="ui.fm=null;ui.lim=150;render()">✕ Снять отбор</button><button class="btn sm" onclick="go('mat')">← К материалам</button></div>`:''}</div>
   <div class="card" style="padding:0;margin-top:16px"><div class="scroll-x"><table><thead><tr><th class="no-print sel-c"><input type="checkbox" id="sel_all" title="Выбрать все найденные (${rows.length})" ${rows.length&&rows.every(r=>ui.sel.has(r.p.id))?'checked':''} ${rows.length?'':'disabled'}></th><th>Артикул</th><th>Наименование</th><th class="n">Материалы</th><th class="n">Упаковка</th><th class="n">ЗПТ</th><th class="n">Себестоимость</th><th class="n">¥ доля</th><th class="n" title="Себестоимость × (1 + маржинальность группы), без НДС">Мин. цена</th><th class="n" title="Минимальная ÷ (1 − макс. скидка) + НДС">Цена по формуле</th><th class="n">Окончательная цена</th><th class="n">Со скидкой</th><th class="n">Наценка</th></tr></thead><tbody>
   ${body}</tbody></table>
@@ -490,9 +490,9 @@ function dlgProd(id, copyFrom){
       <h3 style="margin-top:4px">Состав</h3>
       <table><thead><tr><th>Материал</th><th class="n">Количество</th><th>Ед.</th><th class="n"></th><th class="n">На изделие</th><th class="n">Цена, ₽/ед.</th><th class="n">Сумма, ₽</th><th></th></tr></thead><tbody>${sects}${oth}</tbody></table>
       <button class="btn sm" id="ad_open" style="margin-top:8px">+ материал</button>${pick}
-      <h3 style="margin-top:16px">Зарплатная часть — из справочника калькуляций</h3>
-      ${ZPT2&&ZPT2.calcs?'':'<div class="hint">Калькуляции цеха 2 ещё не посчитаны — откройте раздел «Калькуляции».</div>'}
-      <table><thead><tr><th>Калькуляция</th><th class="n">Количество</th><th class="n">ЗПТ за 1, ₽</th><th class="n">Сумма, ₽</th><th></th></tr></thead><tbody>${zrows||'<tr><td colspan="5" class="muted">Калькуляции не добавлены — ЗПТ задана вручную ниже.</td></tr>'}</tbody></table>
+      <h3 style="margin-top:16px">Зарплатная часть из справочника калькуляций</h3>
+      ${ZPT2&&ZPT2.calcs?'':'<div class="hint">Калькуляции цеха 2 ещё не посчитаны, откройте раздел «Калькуляции».</div>'}
+      <table><thead><tr><th>Калькуляция</th><th class="n">Количество</th><th class="n">ЗПТ за 1, ₽</th><th class="n">Сумма, ₽</th><th></th></tr></thead><tbody>${zrows||'<tr><td colspan="5" class="muted">Калькуляции не добавлены, ЗПТ задана вручную ниже.</td></tr>'}</tbody></table>
       <div class="row" style="margin-top:8px"><button class="btn sm" id="zp_open">+ калькуляция</button>${sug?`<button class="btn sm pri" id="zp_sug">Набрать из калькуляции ${esc(sug[0])} (${nf(sug[2])} ₽)</button><span class="hint">вместо ЗПТ из Excel ${nf(d.zpt)} ₽</span>`:''}</div>${zpick}
       <div class="grid3" style="margin-top:14px"><label class="f"><span>ЗПТ вручную, ₽ (не из калькуляций)</span><input type="text" id="p_zpt" value="${esc(String(d.zpt).replace('.',','))}" inputmode="decimal">
         <div class="hint">Итого ЗПТ: <b id="p_zt">${nf(zptTotal(d))}</b> ₽</div></label>
@@ -503,9 +503,9 @@ function dlgProd(id, copyFrom){
       <label class="f"><span>Дата цены</span><input type="date" id="p_date" value="${today()}"></label></div>
       ${(()=>{ const df=prodDiff(d); if(!df.length) return ''; const ov=df.filter(x=>x.over).length;
         return `<div class="card rev ${ov?'over':''}" style="margin:14px 0 0"><div class="row"><b style="flex:1">${ov?'Пересмотрите цену: составляющие изменились больше порога':'Цены составляющих в справочнике изменились'}</b><button class="btn sm ${ov?'pri':''}" id="p_acc">Принять текущие цены</button></div>
-        <div class="hint" style="margin:4px 0 8px">Изделие считается по ценам, принятым в нём. Порог — в Настройках → Параметры: материал ${S.settings.warnMatJump}%, калькуляция ${S.settings.warnCalcJump}%.</div>
-        <table><thead><tr><th>Составляющая</th><th class="n">В изделии</th><th class="n">Сейчас</th><th class="n">Изм.</th></tr></thead><tbody>${df.map(x=>`<tr class="${x.over?'r-warn':''}"><td>${esc(x.name)}</td><td class="n">${nf(x.a,3)}</td><td class="n"><b>${nf(x.b,3)}</b></td><td class="n ${pcls(x.ch)}">${x.ch==null?'—':pct(x.ch)}${x.over?' · больше '+x.lim+'%':''}</td></tr>`).join('')}</tbody></table>
-        <div class="hint" style="margin-top:6px">Если принять: себестоимость ${nf(cost(d).total)} → <b>${nf(costIfAccepted(d).total)} ₽</b>, окончательная цена по формуле — <b>${nf(priceByT(d,costIfAccepted(d).total))} ₽</b> (запишется при сохранении).</div></div>`; })()}
+        <div class="hint" style="margin:4px 0 8px">Изделие считается по ценам, принятым в нём. Пороги задаются в Настройках → Параметры: материал ${S.settings.warnMatJump}%, калькуляция ${S.settings.warnCalcJump}%.</div>
+        <table><thead><tr><th>Составляющая</th><th class="n">В изделии</th><th class="n">Сейчас</th><th class="n">Изм.</th></tr></thead><tbody>${df.map(x=>`<tr class="${x.over?'r-warn':''}"><td>${esc(x.name)}</td><td class="n">${nf(x.a,3)}</td><td class="n"><b>${nf(x.b,3)}</b></td><td class="n ${pcls(x.ch)}">${x.ch==null?'нет':pct(x.ch)}${x.over?' · больше '+x.lim+'%':''}</td></tr>`).join('')}</tbody></table>
+        <div class="hint" style="margin-top:6px">Если принять: себестоимость ${nf(cost(d).total)} → <b>${nf(costIfAccepted(d).total)} ₽</b>, окончательная цена по формуле: <b>${nf(priceByT(d,costIfAccepted(d).total))} ₽</b> (запишется при сохранении).</div></div>`; })()}
       <div id="p_tot"></div><div id="p_msg"></div>
       ${d.hist&&d.hist.length?`<h3 style="margin-top:12px">История окончательной цены</h3><table><tbody>${d.hist.slice().reverse().map((h,i,a)=>{ const prev=a[i+1]; return `<tr><td>${fd(h.date)}</td><td class="n">${nf(h.price)}</td><td class="n ${prev?pcls(h.price/prev.price-1):''}">${prev?pct((h.price/prev.price-1)*100):''}</td><td>${esc(h.reason||'')}</td></tr>`; }).join('')}</tbody></table>`:''}
     </div>
@@ -534,13 +534,13 @@ function dlgProd(id, copyFrom){
   const totals=()=>{
     const c=cost(d), cp=calcPrice(d,c), mp=minPrice(d,c), np=cp>0?R(cp,2):null, mg=mgAt(d,np,c.total), gp=grpOf(d)?PG(d.grp):null, own=gp&&S.settings.marg[gp.id]!=null;
     p_min.value=nf(mp)+' ₽';
-    p_minh.innerHTML=`себестоимость ${nf(c.total)} × (1 + ${nfa(margOf(d),2)}%) — маржинальность ${own?'группы «'+esc(gp.name)+'»':'общая'}, задаётся в Настройках → Параметры`;
-    p_price.value=np!=null?nf(np)+' ₽':'—';
-    p_prh.innerHTML=`${nf(mp)} ÷ (1 − ${nfa(dmaxOf(d),2)}%) × (1 + ${vatOf(d)}% НДС)`+(src&&src.price!=null&&np!=null&&Math.abs(src.price-np)>=0.005?`<br><b>Сейчас записано ${nf(src.price)} ₽ — при сохранении станет ${nf(np)} ₽</b>`:'');
+    p_minh.innerHTML=`себестоимость ${nf(c.total)} × (1 + ${nfa(margOf(d),2)}%), маржинальность ${own?'группы «'+esc(gp.name)+'»':'общая'}, задаётся в Настройках → Параметры`;
+    p_price.value=np!=null?nf(np)+' ₽':'нет';
+    p_prh.innerHTML=`${nf(mp)} ÷ (1 − ${nfa(dmaxOf(d),2)}%) × (1 + ${vatOf(d)}% НДС)`+(src&&src.price!=null&&np!=null&&Math.abs(src.price-np)>=0.005?`<br><b>Сейчас записано ${nf(src.price)} ₽, при сохранении станет ${nf(np)} ₽</b>`:'');
     p_dmh.textContent=np!=null?`со скидкой ${nf(np*(1-dmaxOf(d)/100))} ₽ с НДС = ${nf(mp)} ₽ без НДС`:'';
     document.getElementById('p_tot').innerHTML=`<div class="chain"><div>Материалы<b>${nf(c.mat+c.other)} ₽</b></div><div class="arr">+</div><div>Упаковка<b>${nf(c.pack)} ₽</b></div><div class="arr">+</div><div>ЗПТ<b>${nf(c.zpt)} ₽</b></div><div class="arr">=</div>
-      <div class="key">Себестоимость<b>${nf(c.total)} ₽</b></div><div class="arr">× (1 + ${nfa(margOf(d),2)}%)</div><div>Минимальная<b>${nf(mp)} ₽</b></div><div class="arr">÷ (1 − ${nfa(dmaxOf(d),2)}%) × (1 + ${vatOf(d)}%)</div><div class="key">Окончательная с НДС<b>${nf(np)} ₽</b></div><div>с макс. скидкой<b>${np!=null?nf(np*(1-dmaxOf(d)/100)):'—'} ₽ <small class="${mg!=null&&mg<S.settings.minMargin?'down':''}">${pct(mg,0)}</small></b></div></div>
-      <div class="hint">От курса юаня: ${rub(c.cny)} (${c.total?nf(c.cny/c.total*100,0):0}% себестоимости) · от зарплаты: ${rub(c.zpt)} (${c.total?nf(c.zpt/c.total*100,0):0}%) · в Excel себестоимость ${d.xerr?'<b class="down">'+esc(d.xerr)+'</b>':d.xlsCost!=null?rub(d.xlsCost):'—'}</div>`;
+      <div class="key">Себестоимость<b>${nf(c.total)} ₽</b></div><div class="arr">× (1 + ${nfa(margOf(d),2)}%)</div><div>Минимальная<b>${nf(mp)} ₽</b></div><div class="arr">÷ (1 − ${nfa(dmaxOf(d),2)}%) × (1 + ${vatOf(d)}%)</div><div class="key">Окончательная с НДС<b>${nf(np)} ₽</b></div><div>с макс. скидкой<b>${np!=null?nf(np*(1-dmaxOf(d)/100)):'нет'} ₽ <small class="${mg!=null&&mg<S.settings.minMargin?'down':''}">${pct(mg,0)}</small></b></div></div>
+      <div class="hint">От курса юаня: ${rub(c.cny)} (${c.total?nf(c.cny/c.total*100,0):0}% себестоимости) · от зарплаты: ${rub(c.zpt)} (${c.total?nf(c.zpt/c.total*100,0):0}%) · в Excel себестоимость ${d.xerr?'<b class="down">'+esc(d.xerr)+'</b>':d.xlsCost!=null?rub(d.xlsCost):'нет'}</div>`;
     let list=checkProd({...d,price:np},c); const errs=list.filter(i=>i.level==='error');
     const was=(document.getElementById('p_ok')||{}).checked, needOk=errs.length===0&&list.length>0;
     document.getElementById('p_msg').innerHTML=issuesHtml(list)+(needOk?confirmBox('p_ok'):'');
@@ -594,10 +594,10 @@ function renderMat(m){
     if(!list.length) return q||SECT0[s]?'':`<div class="card" style="padding:0;margin-top:16px">${head}<div class="empty">В разделе пока нет материалов.</div></div>`;
     return `<div class="card" style="padding:0;margin-top:16px">${head}<div class="scroll-x"><table><thead><tr><th>Материал</th><th>Ед.</th><th class="n">Цена поставщика</th><th class="n">× курс</th><th class="n">Множитель</th><th class="n">Добавка</th><th class="n">Цена, ₽/ед.</th><th class="n">Изменение</th><th class="n">Дата цены</th><th class="n">Изделий</th></tr></thead><tbody>
     ${list.map(([c,x])=>{ const h=x.hist&&x.hist.length?x.hist[x.hist.length-1]:null, now=matPrice(x), ch=h&&h.price?(now/h.price-1)*100:null, l=lvl(im[c]||[]);
-      return `<tr class="click ${l?'r-'+l:''}${x.status==='work'?' inwork':''}" onclick="dlgMat('${c}')" title="${esc((im[c]||[]).map(i=>i.text).join('\n'))}"><td>${esc(x.name)}${x.mod?`<div class="hint">изменил ${esc(x.mod.by)}, ${metaTime(x.mod.at)}</div>`:''}</td><td>${esc(x.unit)}</td><td class="n">${nfa(x.inp,4)} ${x.cur==='CNY'?'¥':'₽'}</td><td class="n">${x.cur==='CNY'?nfa(S.settings.cny,4):'—'}</td>
-      <td class="n">${x.k==null?'—':nfa(x.k,5)}</td><td class="n">${x.add?nf(x.add):'—'}</td><td class="n"><b>${nf(now,3)}</b></td><td class="n ${pcls(ch)}">${h?pct(ch):'—'}</td><td class="n">${fd(x.date)}</td><td class="n">${use[c]?`<a href="#" class="lnk" onclick="event.stopPropagation();matProds('${c}');return false" title="Показать изделия с этим материалом">${use[c]}</a>`:'0'}</td></tr>`; }).join('')}</tbody></table></div></div>`; }).join('');
+      return `<tr class="click ${l?'r-'+l:''}${x.status==='work'?' inwork':''}" onclick="dlgMat('${c}')" title="${esc((im[c]||[]).map(i=>i.text).join('\n'))}"><td>${esc(x.name)}${x.mod?`<div class="hint">изменил ${esc(x.mod.by)}, ${metaTime(x.mod.at)}</div>`:''}</td><td>${esc(x.unit)}</td><td class="n">${nfa(x.inp,4)} ${x.cur==='CNY'?'¥':'₽'}</td><td class="n">${x.cur==='CNY'?nfa(S.settings.cny,4):'нет'}</td>
+      <td class="n">${x.k==null?'нет':nfa(x.k,5)}</td><td class="n">${x.add?nf(x.add):'нет'}</td><td class="n"><b>${nf(now,3)}</b></td><td class="n ${pcls(ch)}">${h?pct(ch):'нет'}</td><td class="n">${fd(x.date)}</td><td class="n">${use[c]?`<a href="#" class="lnk" onclick="event.stopPropagation();matProds('${c}');return false" title="Показать изделия с этим материалом">${use[c]}</a>`:'0'}</td></tr>`; }).join('')}</tbody></table></div></div>`; }).join('');
   m.innerHTML=`<div class="card"><div class="row"><h3 style="margin:0;flex:1">Справочник материалов</h3><button class="btn no-print" onclick="dlgSect(null)">+ Раздел</button><button class="btn pri no-print" onclick="dlgMat(null)">+ Материал</button></div>
-    <div class="muted" style="margin:6px 0 12px">Цена в рублях за единицу = цена поставщика × (курс юаня для ¥) × множитель + добавка. Множитель взят из формул Excel (доставка, хранение, банк, расход, пересчёт листа в м²); у новых материалов его можно оставить пустым — тогда цена в рублях равна цене поставщика. Откройте материал, чтобы увидеть формулу, изменить цену и посмотреть, как она менялась. Цены в изделиях от этого сами не меняются: если цена материала изменится больше чем на ${S.settings.warnMatJump}% от цены, принятой в изделии, программа попросит пересмотреть цену.</div>
+    <div class="muted" style="margin:6px 0 12px">Цена в рублях за единицу = цена поставщика × (курс юаня для ¥) × множитель + добавка. Множитель взят из формул Excel (доставка, хранение, банк, расход, пересчёт листа в м²); у новых материалов его можно оставить пустым, тогда цена в рублях равна цене поставщика. Откройте материал, чтобы увидеть формулу, изменить цену и посмотреть, как она менялась. Цены в изделиях от этого сами не меняются: если цена материала изменится больше чем на ${S.settings.warnMatJump}% от цены, принятой в изделии, программа попросит пересмотреть цену.</div>
     <input type="text" id="mq" placeholder="Поиск материала" value="${esc(ui.mq||'')}" style="max-width:320px"></div>${groups}`;
   const mq=document.getElementById('mq'); mq.oninput=()=>{ ui.mq=mq.value; renderMat(m); const e=document.getElementById('mq'); e.focus(); e.setSelectionRange(e.value.length,e.value.length); };
 }
@@ -624,9 +624,9 @@ function dlgMat(col,sect){
       <label class="f"><span>Вес, кг</span><input type="text" id="pv_kg" inputmode="decimal" placeholder="например 100"></label>
       <label class="f"><span>Площадь, м²</span><input type="text" id="pv_m2" inputmode="decimal"></label></div>
       <div class="hint" id="pv_res"></div>
-      <div class="pvc-note">Плотность 1,28 г/см³ — плотность пластифицированного ПВХ, 22% и более PHR.</div></div>`:''}
+      <div class="pvc-note">Плотность 1,28 г/см³: плотность пластифицированного ПВХ, 22% и более PHR.</div></div>`:''}
     <div id="m_res"></div>
-    ${src?`<div class="msg ${users.length?'info':'muted'}" style="margin-top:10px">${users.length?`Используется в <a href="#" class="lnk" onclick="matProds('${col}');return false">${users.length} ${plural(users.length,'изделии','изделиях','изделиях')}</a> — откроется список этих изделий.`:'Материал не используется ни в одном изделии.'}</div>`:''}
+    ${src?`<div class="msg ${users.length?'info':'muted'}" style="margin-top:10px">${users.length?`Используется в <a href="#" class="lnk" onclick="matProds('${col}');return false">${users.length} ${plural(users.length,'изделии','изделиях','изделиях')}</a>: откроется список этих изделий.`:'Материал не используется ни в одном изделии.'}</div>`:''}
     ${src?`<div id="ma">${matAnHtml(src)}</div>`:''}
   ${src?metaPanel(src,src.name):''}
   </div><div class="dlg-f">${src?`<button class="btn danger" style="margin-right:auto" onclick="delMat('${col}')">Удалить</button>`:''}<button class="btn" onclick="closeDlg()">Отмена</button><button class="btn pri" id="m_go">Сохранить</button></div>`);
@@ -644,14 +644,14 @@ function dlgMat(col,sect){
   const chk=()=>{ const n=read(), list=checkMat({...n,warn:null}); if(!n.name) list.unshift({level:'error',text:'Нет названия.'});
     if(!n.unit) list.unshift({level:'error',text:'Укажите единицу измерения.'});
     // количество в составе изделий записано в прежних единицах — само оно не пересчитается
-    if(src&&n.unit&&n.unit!==src.unit&&users.length) list.push({level:'warn',text:`Количество в ${users.length} ${plural(users.length,'изделии','изделиях','изделиях')} записано в «${src.unit}». После смены единицы на «${n.unit}» проверьте количество в составе — само оно не пересчитается.`});
+    if(src&&n.unit&&n.unit!==src.unit&&users.length) list.push({level:'warn',text:`Количество в ${users.length} ${plural(users.length,'изделии','изделиях','изделиях')} записано в «${src.unit}». После смены единицы на «${n.unit}» проверьте количество в составе, само оно не пересчитается.`});
     let html='';
     if(!list.some(i=>i.level==='error')&&src){ const a=matPrice(src), b=matPrice(n), ch=(b/a-1)*100;
-      if(Math.abs(ch)>S.settings.warnMatJump) list.push({level:'warn',text:`Цена меняется на ${pct(ch)} — нет ли ошибки в запятой?`});
+      if(Math.abs(ch)>S.settings.warnMatJump) list.push({level:'warn',text:`Цена меняется на ${pct(ch)}, нет ли ошибки в запятой?`});
       // как изменится себестоимость изделий с этим материалом
       // изделия считаются по цене, принятой в каждом из них: сравниваем с ней, а не с прошлой ценой справочника
       const lim=S.settings.warnMatJump, over=users.filter(p=>{ const f=fixPrice(p,col); return f>0?Math.abs((b/f-1)*100)>lim:b>0; }).length;
-      html=Math.abs(b-a)<1e-9?'':`<div class="msg info">${nf(a,3)} → <b>${nf(b,3)} ₽/${esc(n.unit)}</b> (${pct(ch)}). ${users.length?`Цены ${users.length} ${plural(users.length,'изделия','изделий','изделий')} с этим материалом сами не изменятся. ${over?`У <b>${over}</b> цена материала уйдёт от принятой в изделии больше чем на ${lim}% — появится предупреждение «пересмотрите цену».`:`Порог ${lim}% не превышен ни в одном изделии — предупреждений не будет.`}`:'Материал пока не используется.'}</div>`; }
+      html=Math.abs(b-a)<1e-9?'':`<div class="msg info">${nf(a,3)} → <b>${nf(b,3)} ₽/${esc(n.unit)}</b> (${pct(ch)}). ${users.length?`Цены ${users.length} ${plural(users.length,'изделия','изделий','изделий')} с этим материалом сами не изменятся. ${over?`У <b>${over}</b> цена материала уйдёт от принятой в изделии больше чем на ${lim}%, появится предупреждение «пересмотрите цену».`:`Порог ${lim}% не превышен ни в одном изделии, предупреждений не будет.`}`:'Материал пока не используется.'}</div>`; }
     const w=list.filter(i=>i.level==='warn').length, e=list.length-w, was=(document.getElementById('m_ok')||{}).checked;
     m_res.innerHTML=html+issuesHtml(list)+(w&&!e?confirmBox('m_ok'):''); if(was&&document.getElementById('m_ok')) m_ok.checked=true;
     m_go.disabled=e>0||(w>0&&!(document.getElementById('m_ok')||{}).checked); return n; };
@@ -669,7 +669,7 @@ function dlgMat(col,sect){
 function dlgSect(k){
   openDlg(`<div class="dlg-h"><h3>${k?'Раздел «'+esc(SECT[k])+'»':'Новый раздел материалов'}</h3><button class="btn sm" onclick="closeDlg()">✕</button></div>
   <div class="dlg-b"><label class="f"><span>Название раздела</span><input type="text" id="sc_n" value="${esc(k?SECT[k]:'')}" placeholder="например «Фурнитура»"></label>
-  ${k==='pack'?'<div class="hint">Материалы этого раздела идут в себестоимость строкой «Упаковка».</div>':`<label class="dm-o" style="margin-top:12px"><input type="checkbox" id="sc_tr" ${trSect(k)||(!k&&false)?'checked':''}> <span><b>Это транспортная тара</b><br><span class="hint">Количество материала в составе изделия — на одну тару: на изделие оно делится на «штук в транспортной таре» из карточки изделия, если оно указано. В себестоимости — строкой «Упаковка». Иначе материалы раздела считаются как материалы.</span></span></label>`}<div id="sc_e" class="lgerr"></div></div>
+  ${k==='pack'?'<div class="hint">Материалы этого раздела идут в себестоимость строкой «Упаковка».</div>':`<label class="dm-o" style="margin-top:12px"><input type="checkbox" id="sc_tr" ${trSect(k)||(!k&&false)?'checked':''}> <span><b>Это транспортная тара</b><br><span class="hint">Количество материала в составе изделия: на одну тару: на изделие оно делится на «штук в транспортной таре» из карточки изделия, если оно указано. В себестоимости: строкой «Упаковка». Иначе материалы раздела считаются как материалы.</span></span></label>`}<div id="sc_e" class="lgerr"></div></div>
   <div class="dlg-f"><button class="btn" onclick="closeDlg()">Отмена</button><button class="btn pri" id="sc_go">Сохранить</button></div>`);
   const n=document.getElementById('sc_n'), tb=document.getElementById('sc_tr'); n.focus();
   // новый раздел с «транспорт» в названии сразу отмечается; отметку можно снять
@@ -700,13 +700,13 @@ function matAnHtml(m){
       <div class="ma-ax"><span>${fd(from)}</span><span>${fd(to)}</span></div>`; }
   const pch=start&&end?ch(start.price,end.price):null;
   return `<h3 style="margin-top:14px">Как менялась цена</h3>
-  <div class="stats ma-st"><div class="card stat"><span>Последнее изменение${last?' · '+fd(last.date):''}</span><b class="${pcls(prev?ch(prev.price,last.price):0)}">${prev?pct(ch(prev.price,last.price)):'—'}</b><small>${prev?`${nf(prev.price,3)} → ${nf(last.price,3)} ₽`:'изменений ещё не было'}</small></div>
-    <div class="card stat"><span>За период</span><b class="${pcls(pch)}">${pch==null?'—':pct(pch)}</b><small>${start&&end?`${nf(start.price,3)} → ${nf(end.price,3)} ₽ · ${inP.length} ${plural(inP.length,'изменение','изменения','изменений')}`:'нет данных за период'}</small></div>
-    <div class="card stat"><span>Минимум / максимум за период</span><b style="font-size:17px">${vals.length?nf(lo,3)+' / '+nf(hi,3):'—'}</b><small>₽ за ${esc(m.unit)}</small></div></div>
+  <div class="stats ma-st"><div class="card stat"><span>Последнее изменение${last?' · '+fd(last.date):''}</span><b class="${pcls(prev?ch(prev.price,last.price):0)}">${prev?pct(ch(prev.price,last.price)):'нет'}</b><small>${prev?`${nf(prev.price,3)} → ${nf(last.price,3)} ₽`:'изменений ещё не было'}</small></div>
+    <div class="card stat"><span>За период</span><b class="${pcls(pch)}">${pch==null?'нет':pct(pch)}</b><small>${start&&end?`${nf(start.price,3)} → ${nf(end.price,3)} ₽ · ${inP.length} ${plural(inP.length,'изменение','изменения','изменений')}`:'нет данных за период'}</small></div>
+    <div class="card stat"><span>Минимум / максимум за период</span><b style="font-size:17px">${vals.length?nf(lo,3)+' / '+nf(hi,3):'нет'}</b><small>₽ за ${esc(m.unit)}</small></div></div>
   <div class="row ma-per"><label class="f"><span>С</span><input type="date" id="ma_from" value="${from}"></label><label class="f"><span>По</span><input type="date" id="ma_to" value="${to}"></label>
     ${[['3 мес',3],['6 мес',6],['год',12],['всё',0]].map(([t,n])=>`<button type="button" class="btn sm" data-ma="${n}">${t}</button>`).join('')}</div>
   ${svg}
-  ${inP.length?`<table style="margin-top:8px"><thead><tr><th>Дата</th><th class="n">Цена поставщика</th><th class="n">₽ за ед.</th><th class="n">Изм. к предыдущей</th><th>Что</th></tr></thead><tbody>${inP.slice().reverse().map(x=>{ const i=h.indexOf(x), p=i>0?h[i-1]:null; return `<tr><td>${fd(x.date)}</td><td class="n">${nfa(x.inp,4)} ${cur}</td><td class="n">${nf(x.price,3)}</td><td class="n ${p?pcls(ch(p.price,x.price)):''}">${p?pct(ch(p.price,x.price)):'—'}</td><td>${esc(x.reason||'')}</td></tr>`; }).join('')}</tbody></table>`:'<div class="hint">За этот период цена не менялась.</div>'}`;
+  ${inP.length?`<table style="margin-top:8px"><thead><tr><th>Дата</th><th class="n">Цена поставщика</th><th class="n">₽ за ед.</th><th class="n">Изм. к предыдущей</th><th>Что</th></tr></thead><tbody>${inP.slice().reverse().map(x=>{ const i=h.indexOf(x), p=i>0?h[i-1]:null; return `<tr><td>${fd(x.date)}</td><td class="n">${nfa(x.inp,4)} ${cur}</td><td class="n">${nf(x.price,3)}</td><td class="n ${p?pcls(ch(p.price,x.price)):''}">${p?pct(ch(p.price,x.price)):'нет'}</td><td>${esc(x.reason||'')}</td></tr>`; }).join('')}</tbody></table>`:'<div class="hint">За этот период цена не менялась.</div>'}`;
 }
 function matAnBind(m){ const box=document.getElementById('ma'); if(!box) return;
   const upd=()=>{ box.innerHTML=matAnHtml(m); matAnBind(m); };
@@ -722,8 +722,8 @@ function delMat(c){
     return l.length?`<optgroup label="${esc(SECT[s])}">${l.map(([k,x])=>`<option value="${k}">${esc(x.name)} · ${esc(x.unit)} · ${nf(matPrice(x),3)} ₽</option>`).join('')}</optgroup>`:''; }).join('');
   openDlg(`<div class="dlg-h"><h3>Удалить материал «${esc(m.name)}»</h3><button class="btn sm" onclick="closeDlg()">✕</button></div>
   <div class="dlg-b" id="dm">${users.length?`<div class="msg warn">Материал есть в составе <b>${users.length} ${plural(users.length,'изделия','изделий','изделий')}</b>. Что сделать с ним в этих изделиях?</div>
-    <label class="dm-o"><input type="radio" name="dm" value="rep" checked> <span><b>Заменить другим материалом</b> — количество в составе остаётся прежним
-      <select id="dm_to" style="margin-top:6px"><option value="">— выберите материал —</option>${others}</select></span></label>
+    <label class="dm-o"><input type="radio" name="dm" value="rep" checked> <span><b>Заменить другим материалом</b>: количество в составе остаётся прежним
+      <select id="dm_to" style="margin-top:6px"><option value="">Выберите материал…</option>${others}</select></span></label>
     <label class="dm-o"><input type="radio" name="dm" value="del"> <span><b>Убрать из состава изделий</b></span></label>
     <div id="dm_res"></div>
     <details style="margin-top:8px"><summary>Изделия с этим материалом (${users.length})</summary><div class="scroll-x" style="max-height:260px;overflow:auto"><table><tbody>${users.map(p=>`<tr><td>${esc(p.art)}</td><td>${esc(p.name)}</td><td class="n">${p.items.filter(i=>i.m===c).map(i=>nfa(itemQty(p,i),5)).join(' + ')} ${esc(m.unit)}</td></tr>`).join('')}</tbody></table></div></details>`
@@ -735,15 +735,15 @@ function delMat(c){
   const apply=(p,to)=>{ const items=[]; for(const it of p.items){ if(it.m!==c){ items.push(it); continue; } if(to) items.push({...it,m:to}); }
     const fix={...(p.fix||{})}; delete fix[c]; if(to&&fix[to]==null) fix[to]=matPrice(M(to)); return {items,fix}; };
   const info=()=>{ const r=document.getElementById('dm_res'); if(!r) return; const to=mode()==='rep'?dm_to.value:null;
-    if(mode()==='rep'&&!to){ r.innerHTML=others?'<div class="hint">Выберите, каким материалом заменить.</div>':'<div class="msg err">Других материалов нет — можно только убрать из состава.</div>'; dm_go.disabled=true; return; }
+    if(mode()==='rep'&&!to){ r.innerHTML=others?'<div class="hint">Выберите, каким материалом заменить.</div>':'<div class="msg err">Других материалов нет, можно только убрать из состава.</div>'; dm_go.disabled=true; return; }
     const ch=users.map(p=>{ const a=cost(p).total, b=cost({...p,...apply(p,to)}).total; return a?(b/a-1)*100:0; }).sort((x,y)=>x-y);
     const med=ch[Math.floor(ch.length/2)]||0, lo=ch[0]||0, hi=ch[ch.length-1]||0;
-    const um=to&&M(to).unit!==m.unit?`<div class="msg warn">Единица другая: было «${esc(m.unit)}», станет «${esc(M(to).unit)}». Количество не пересчитывается — проверьте его в изделиях.</div>`:'';
+    const um=to&&M(to).unit!==m.unit?`<div class="msg warn">Единица другая: было «${esc(m.unit)}», станет «${esc(M(to).unit)}». Количество не пересчитывается, проверьте его в изделиях.</div>`:'';
     r.innerHTML=`<div class="msg info">Себестоимость этих изделий изменится в среднем на <b>${pct(med)}</b> (от ${pct(lo)} до ${pct(hi)}).</div>${um}`; dm_go.disabled=false; };
   const dm=document.getElementById('dm'); dm.addEventListener('change',info); info();
   dm_go.onclick=()=>{ const to=users.length&&mode()==='rep'?dm_to.value:null; if(users.length&&mode()==='rep'&&!to) return;
     const ev={id:'e'+Date.now().toString(36),date:today(),kind:'delmat',
-      title:`Удалён материал «${m.name}»${users.length?(to?` — заменён на «${M(to).name}» в ${users.length} ${plural(users.length,'изделии','изделиях','изделиях')}`:` — убран из ${users.length} ${plural(users.length,'изделия','изделий','изделий')}`):''}`,
+      title:`Удалён материал «${m.name}»${users.length?(to?`, заменён на «${M(to).name}» в ${users.length} ${plural(users.length,'изделии','изделиях','изделиях')}`:`, убран из ${users.length} ${plural(users.length,'изделия','изделий','изделий')}`):''}`,
       undo:{mat:{col:c,data:clone(m)},prodState:Object.fromEntries(users.map(p=>[p.id,{items:clone(p.items),fix:clone(p.fix||{})}]))},costs:Object.fromEntries(S.prods.map(p=>[p.id,R(cost(p).total,4)]))};
     for(const p of users) Object.assign(p,apply(p,to));
     delete S.mats[c]; if(ui.fm===c) ui.fm=null; S.events.push(ev); save(ev.title); closeDlg(); render(); toast('Материал удалён. Отменить можно в «Аналитике»'); };
@@ -761,7 +761,7 @@ function renderSim(m){
   const chs=rows.map(r=>r.ch).filter(isFinite).sort((a,b)=>a-b), med=chs.length?chs[chs.length>>1]:null;
   const show=(st.only?rows.filter(r=>r.mg1!=null&&r.mg1<s.minMargin):rows).sort((a,b)=>(a.mg1??1e9)-(b.mg1??1e9));
   m.innerHTML=`<div class="card"><h3>Что будет с себестоимостью и ценами</h3>
-    <div class="muted" style="margin-bottom:12px">Сейчас курс юаня ${nfa(s.cny,4)} ₽. Введите новый курс и рост зарплаты — программа покажет, как изменится себестоимость каждого изделия и где цена со скидкой перестанет покрывать расходы с наценкой ${s.minMargin}%. Ничего не меняется, пока не нажата кнопка «Применить».</div>
+    <div class="muted" style="margin-bottom:12px">Сейчас курс юаня ${nfa(s.cny,4)} ₽. Введите новый курс и рост зарплаты, программа покажет, как изменится себестоимость каждого изделия и где цена со скидкой перестанет покрывать расходы с наценкой ${s.minMargin}%. Ничего не меняется, пока не нажата кнопка «Применить».</div>
     <div class="grid3" id="simf" style="grid-template-columns:repeat(4,1fr)"><label class="f"><span>Курс юаня, ₽</span><input type="text" id="s_cny" value="${esc(st.cny)}" inputmode="decimal"></label>
     <label class="f"><span>Рост зарплаты (ЗПТ), %</span><input type="text" id="s_zpt" value="${esc(st.zpt)}" inputmode="decimal"></label>
     <label class="f"><span>Рост рублёвых материалов, %</span><input type="text" id="s_rub" value="${esc(st.rub)}" inputmode="decimal"></label>
@@ -776,12 +776,12 @@ function renderSim(m){
       <button class="btn" id="s_rev">Принять новые цены составляющих…</button><button class="btn" id="s_z2" ${ZPT2?'':'disabled title="Калькуляции цеха 2 ещё не посчитаны"'}>ЗПТ из калькуляций цеха 2…</button>
       <label class="row" style="margin-left:auto"><input type="checkbox" id="s_only" ${st.only?'checked':''}> только где наценка станет ниже порога</label></div></div>
   <div class="card" style="padding:0;margin-top:16px"><div class="scroll-x"><table><thead><tr><th>Артикул</th><th>Наименование</th><th class="n">¥ доля</th><th class="n">Себестоимость сейчас</th><th class="n">Станет</th><th class="n">Изм.</th><th class="n">Окончательная цена</th><th class="n">Со скидкой</th><th class="n">Наценка сейчас</th><th class="n">Станет</th><th class="n">Расчётная цена станет</th></tr></thead><tbody>
-  ${show.slice(0,400).map(r=>`<tr class="click ${r.mg1!=null&&r.mg1<0?'r-err':r.mg1!=null&&r.mg1<s.minMargin?'r-warn':''}" onclick="dlgProd('${r.p.id}')"><td style="white-space:nowrap">${esc(r.p.art)}</td><td>${esc(r.p.name)}</td><td class="n">${r.share?nf(r.share*100,0)+'%':'—'}</td><td class="n">${nf(r.c0.total)}</td><td class="n"><b>${nf(r.t1)}</b></td><td class="n ${pcls(r.ch)}">${pct(r.ch)}</td><td class="n">${nf(r.p.price)}</td><td class="n">${nf(discPrice(r.p))}</td><td class="n">${pct(r.mg0,0)}</td><td class="n ${r.mg1!=null&&r.mg1<s.minMargin?'down':''}"><b>${pct(r.mg1,0)}</b></td><td class="n">${nf(r.cp1)}</td></tr>`).join('')}</tbody></table>
+  ${show.slice(0,400).map(r=>`<tr class="click ${r.mg1!=null&&r.mg1<0?'r-err':r.mg1!=null&&r.mg1<s.minMargin?'r-warn':''}" onclick="dlgProd('${r.p.id}')"><td style="white-space:nowrap">${esc(r.p.art)}</td><td>${esc(r.p.name)}</td><td class="n">${r.share?nf(r.share*100,0)+'%':'нет'}</td><td class="n">${nf(r.c0.total)}</td><td class="n"><b>${nf(r.t1)}</b></td><td class="n ${pcls(r.ch)}">${pct(r.ch)}</td><td class="n">${nf(r.p.price)}</td><td class="n">${nf(discPrice(r.p))}</td><td class="n">${pct(r.mg0,0)}</td><td class="n ${r.mg1!=null&&r.mg1<s.minMargin?'down':''}"><b>${pct(r.mg1,0)}</b></td><td class="n">${nf(r.cp1)}</td></tr>`).join('')}</tbody></table>
   ${show.length?'':`<div class="empty">${st.only?'Ни у одного изделия наценка не упадёт ниже порога.':'Нет изделий.'}</div>`}</div></div>`;
   const f=document.getElementById('simf'); f.oninput=f.onchange=e=>{ st.cny=s_cny.value; st.zpt=s_zpt.value; st.rub=s_rub.value; st.date=s_date.value; if(e.type==='change'||e.target.id==='s_date') renderSim(m); };
   document.getElementById('s_only').onchange=e=>{ st.only=e.target.checked; renderSim(m); };
   document.getElementById('s_apply').onclick=()=>{
-    if(!confirm(`Применить с ${fd(st.date)}: курс юаня ${nfa(s.cny,4)} → ${nfa(cny,4)}${kz!==1?`, ЗПТ ×${nfa(kz,4)}`:''}${kr!==1?`, рублёвые материалы ×${nfa(kr,4)}`:''}? Цены материалов в справочнике изменятся; в изделиях — после «Принять новые цены» в следующем окне.`)) return;
+    if(!confirm(`Применить с ${fd(st.date)}: курс юаня ${nfa(s.cny,4)} → ${nfa(cny,4)}${kz!==1?`, ЗПТ ×${nfa(kz,4)}`:''}${kr!==1?`, рублёвые материалы ×${nfa(kr,4)}`:''}? Цены материалов в справочнике изменятся; в изделиях только после «Принять новые цены» в следующем окне.`)) return;
     const ev={id:'e'+Date.now().toString(36),date:st.date,kind:'apply',title:`Курс ${nfa(s.cny,4)} → ${nfa(cny,4)}${kz!==1?`, ЗПТ ${pct((kz-1)*100)}`:''}${kr!==1?`, рублёвые материалы ${pct((kr-1)*100)}`:''}`,
       undo:{cny:s.cny,zpt:Object.fromEntries(S.prods.map(p=>[p.id,p.zpt])),mats:Object.fromEntries(Object.entries(S.mats).map(([c,x])=>[c,x.inp]))},costs:Object.fromEntries(S.prods.map(p=>[p.id,R(cost(p).total,4)]))};
     s.cny=cny; if(kz!==1) for(const p of S.prods) p.zpt=R(p.zpt*kz,2);
@@ -798,19 +798,19 @@ function dlgReview(all){
     const c0=cost(p), c1=costIfAccepted(p), d=discPrice(p); return {p,df,ov,c0,c1,mg0:margin(p,c0),mg1:mgAt(p,p.price,c1.total)}; }).filter(Boolean).sort((a,b)=>b.ov.length-a.ov.length||(a.mg1??1e9)-(b.mg1??1e9));
   const draw=()=>{ const pl=list(), low=pl.filter(x=>x.mg1!=null&&x.mg1<s.minMargin);
     openDlg(`<div class="dlg-h"><h3>Пересмотр цен изделий</h3><button class="btn sm" onclick="closeDlg()">✕</button></div>
-    <div class="dlg-b"><div class="msg ${pl.length?'warn':'ok'}">${pl.length?`У <b>${pl.length}</b> ${plural(pl.length,'изделия','изделий','изделий')} ${st.all?'цены составляющих в справочнике отличаются от принятых в изделии':`материал или калькуляция изменились больше порога (материал ${s.warnMatJump}%, калькуляция ${s.warnCalcJump}%)`}. Пока вы не примете новые цены, изделия считаются по прежним.${low.length?` Если принять — у <b>${low.length}</b> наценка цены со скидкой станет ниже ${s.minMargin}%.`:''}`:'Пересматривать нечего.'}</div>
+    <div class="dlg-b"><div class="msg ${pl.length?'warn':'ok'}">${pl.length?`У <b>${pl.length}</b> ${plural(pl.length,'изделия','изделий','изделий')} ${st.all?'цены составляющих в справочнике отличаются от принятых в изделии':`материал или калькуляция изменились больше порога (материал ${s.warnMatJump}%, калькуляция ${s.warnCalcJump}%)`}. Пока вы не примете новые цены, изделия считаются по прежним.${low.length?` Если принять, у <b>${low.length}</b> наценка цены со скидкой станет ниже ${s.minMargin}%.`:''}`:'Пересматривать нечего.'}</div>
     <div class="row" style="margin:8px 0"><label class="row"><input type="checkbox" id="rv_all" ${st.all?'checked':''}> показать и изменения меньше порога</label><label class="f" style="margin-left:auto;max-width:200px"><span>Дата</span><input type="date" id="rv_date" value="${today()}"></label></div>
     <div class="scroll-x"><table><thead><tr><th>Артикул</th><th>Наименование</th><th>Что изменилось</th><th class="n">Себестоимость сейчас</th><th class="n">Станет</th><th class="n">Наценка</th><th class="n">Станет</th></tr></thead><tbody>${pl.slice(0,500).map(x=>`<tr class="click ${x.mg1!=null&&x.mg1<0?'r-err':x.ov.length?'r-warn':''}" data-rp="${x.p.id}"><td style="white-space:nowrap">${esc(x.p.art)}</td><td>${esc(x.p.name)}</td><td class="hint">${(x.ov.length?x.ov:x.df).slice(0,3).map(c=>`${esc(c.name)} ${c.ch==null?'':pct(c.ch)}`).join('<br>')}${(x.ov.length?x.ov:x.df).length>3?'<br>…':''}</td><td class="n">${nf(x.c0.total)}</td><td class="n"><b>${nf(x.c1.total)}</b></td><td class="n">${pct(x.mg0,0)}</td><td class="n ${x.mg1!=null&&x.mg1<s.minMargin?'down':''}"><b>${pct(x.mg1,0)}</b></td></tr>`).join('')}</tbody></table></div>
-    <div class="hint" style="margin-top:6px">Строка открывает карточку изделия: там можно принять новые цены только для него. Окончательные цены не меняются — их пересчитывают отдельно.</div></div>
+    <div class="hint" style="margin-top:6px">Строка открывает карточку изделия: там можно принять новые цены только для него. Окончательные цены не меняются, их пересчитывают отдельно.</div></div>
     <div class="dlg-f"><button class="btn" onclick="closeDlg()">Позже</button><button class="btn pri" id="rv_go" ${pl.length?'':'disabled'}>Принять новые цены (${pl.length})</button></div>`,true);
     rv_all.onchange=()=>{ st.all=rv_all.checked; draw(); };
     document.querySelectorAll('[data-rp]').forEach(tr=>tr.onclick=()=>dlgProd(tr.dataset.rp));
-    rv_go.onclick=()=>{ if(!confirm(`Принять текущие цены составляющих у ${pl.length} изделий? Себестоимость изменится, окончательные цены — нет.`)) return; const date=rv_date.value||today();
+    rv_go.onclick=()=>{ if(!confirm(`Принять текущие цены составляющих у ${pl.length} изделий? Себестоимость изменится, окончательные цены останутся прежними.`)) return; const date=rv_date.value||today();
       const ev={id:'e'+Date.now().toString(36),date,kind:'fix',title:`Приняты новые цены составляющих: ${pl.length} изделий`,
         undo:{fixState:Object.fromEntries(pl.map(x=>[x.p.id,{fix:clone(x.p.fix||{}),zpt:x.p.zpt,zptItems:clone(x.p.zptItems||[]),zptAck:x.p.zptAck??null}]))},costs:Object.fromEntries(S.prods.map(p=>[p.id,R(cost(p).total,4)]))};
       for(const x of pl) acceptDiff(x.p, st.all?null:x.df);
       S.events.push(ev); save(ev.title); closeDlg(); render();
-      if(low.length){ toast(`Себестоимость обновлена. Наценка ниже порога у ${low.length} — пересмотрите цены`); dlgReprice(); } else toast('Себестоимость обновлена, наценка в порядке'); };
+      if(low.length){ toast(`Себестоимость обновлена. Наценка ниже порога у ${low.length}, пересмотрите цены`); dlgReprice(); } else toast('Себестоимость обновлена, наценка в порядке'); };
   };
   draw();
 }
@@ -833,7 +833,7 @@ function dlgReprice(o){ o=o||{};
       let np = how==='calc'? calcPrice(p,c) : (last&&last.costs[p.id]? p.price*c.total/last.costs[p.id] : null); if(np==null) return null;
       np=Math.round(np/rnd)*rnd; if(down&&np<p.price) return null; if(Math.abs(np-p.price)<0.005) return null;
       return {p,np,old:p.price,c}; }).filter(Boolean); };
-  const prev=()=>{ const pl=plan(); r_prev.innerHTML=`<div class="msg info">Изменится цена у ${pl.length} ${plural(pl.length,'изделия','изделий','изделий')}.${r_how.value==='keep'&&!last?' Курс ещё не применялся — сравнивать не с чем.':''}</div>`+
+  const prev=()=>{ const pl=plan(); r_prev.innerHTML=`<div class="msg info">Изменится цена у ${pl.length} ${plural(pl.length,'изделия','изделий','изделий')}.${r_how.value==='keep'&&!last?' Курс ещё не применялся, сравнивать не с чем.':''}</div>`+
       (pl.length?`<table><thead><tr><th>Артикул</th><th>Наименование</th><th class="n">Себестоимость</th><th class="n">Цена была</th><th class="n">Станет</th><th class="n">Рост</th><th class="n">Наценка станет</th></tr></thead><tbody>${pl.slice(0,300).map(x=>`<tr><td>${esc(x.p.art)}</td><td>${esc(x.p.name)}</td><td class="n">${nf(x.c.total)}</td><td class="n">${nf(x.old)}</td><td class="n"><b>${nf(x.np)}</b></td><td class="n ${pcls(x.np/x.old-1)}">${pct((x.np/x.old-1)*100)}</td><td class="n">${pct(mgAt(x.p,x.np,x.c.total),0)}</td></tr>`).join('')}</tbody></table>`:'');
     r_go.disabled=!pl.length; };
   rf.onchange=prev; prev();
@@ -860,10 +860,10 @@ function zptSummary(){ const l=zptChanges(), up=l.filter(x=>x.z>x.old), g=up.fil
   return {n:l.length,up:up.length,med:g.length?g[g.length>>1]:null,low:l.filter(x=>x.mg1!=null&&x.mg1<S.settings.minMargin&&!(x.mg0!=null&&x.mg0<S.settings.minMargin)).length}; }
 function dlgZpt2(){
   const pl=zptChanges().sort((a,b)=>(a.mg1??1e9)-(b.mg1??1e9)), s=S.settings, low=pl.filter(x=>x.mg1!=null&&x.mg1<s.minMargin), free=pl.filter(x=>x.kind==='free');
-  openDlg(`<div class="dlg-h"><h3>Зарплата изменилась — проверьте цены</h3><button class="btn sm" onclick="closeDlg()">✕</button></div>
-  <div class="dlg-b"><div class="msg warn">ЗПТ изменилась у <b>${pl.length}</b> ${plural(pl.length,'изделия','изделий','изделий')}${ZPT2&&ZPT2.updated?' (калькуляции от '+new Date(ZPT2.updated).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})+')':''}. С новой ЗПТ у <b>${low.length}</b> наценка цены со скидкой будет ниже ${s.minMargin}% — этим ценам, возможно, нужен пересмотр.${free.length?` У ${free.length} ЗПТ ещё вписана числом: «Принять» наберёт её из калькуляции с тем же артикулом.`:''}</div>
+  openDlg(`<div class="dlg-h"><h3>Зарплата изменилась, проверьте цены</h3><button class="btn sm" onclick="closeDlg()">✕</button></div>
+  <div class="dlg-b"><div class="msg warn">ЗПТ изменилась у <b>${pl.length}</b> ${plural(pl.length,'изделия','изделий','изделий')}${ZPT2&&ZPT2.updated?' (калькуляции от '+new Date(ZPT2.updated).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})+')':''}. С новой ЗПТ у <b>${low.length}</b> наценка цены со скидкой будет ниже ${s.minMargin}%, этим ценам, возможно, нужен пересмотр.${free.length?` У ${free.length} ЗПТ ещё вписана числом: «Принять» наберёт её из калькуляции с тем же артикулом.`:''}</div>
   <label class="f" style="max-width:220px"><span>Дата</span><input type="date" id="z_date" value="${today()}"></label>
-  <div class="scroll-x"><table><thead><tr><th>Артикул</th><th>Наименование</th><th>ЗПТ</th><th class="n">Была</th><th class="n">Стала</th><th class="n">Изм.</th><th class="n">Себестоимость станет</th><th class="n">Наценка была</th><th class="n">Станет</th></tr></thead><tbody>${pl.slice(0,500).map(x=>`<tr class="${x.mg1!=null&&x.mg1<0?'r-err':x.mg1!=null&&x.mg1<s.minMargin?'r-warn':''}"><td>${esc(x.p.art)}</td><td>${esc(x.p.name)}</td><td class="muted">${x.kind==='linked'?'из калькуляций':'числом'}</td><td class="n">${nf(x.old)}</td><td class="n"><b>${nf(x.z)}</b></td><td class="n ${pcls(x.z/x.old-1)}">${x.old?pct((x.z/x.old-1)*100):'—'}</td><td class="n">${nf(x.t1)}</td><td class="n">${pct(x.mg0,0)}</td><td class="n ${x.mg1!=null&&x.mg1<s.minMargin?'down':''}"><b>${pct(x.mg1,0)}</b></td></tr>`).join('')}</tbody></table></div></div>
+  <div class="scroll-x"><table><thead><tr><th>Артикул</th><th>Наименование</th><th>ЗПТ</th><th class="n">Была</th><th class="n">Стала</th><th class="n">Изм.</th><th class="n">Себестоимость станет</th><th class="n">Наценка была</th><th class="n">Станет</th></tr></thead><tbody>${pl.slice(0,500).map(x=>`<tr class="${x.mg1!=null&&x.mg1<0?'r-err':x.mg1!=null&&x.mg1<s.minMargin?'r-warn':''}"><td>${esc(x.p.art)}</td><td>${esc(x.p.name)}</td><td class="muted">${x.kind==='linked'?'из калькуляций':'числом'}</td><td class="n">${nf(x.old)}</td><td class="n"><b>${nf(x.z)}</b></td><td class="n ${pcls(x.z/x.old-1)}">${x.old?pct((x.z/x.old-1)*100):'нет'}</td><td class="n">${nf(x.t1)}</td><td class="n">${pct(x.mg0,0)}</td><td class="n ${x.mg1!=null&&x.mg1<s.minMargin?'down':''}"><b>${pct(x.mg1,0)}</b></td></tr>`).join('')}</tbody></table></div></div>
   <div class="dlg-f">${free.length?`<button class="btn" id="z_keep" style="margin-right:auto" title="Для ЗПТ, вписанной числом: не показывать, пока калькуляция не изменится снова">Оставить прежнюю (${free.length})</button>`:''}<button class="btn" onclick="closeDlg()">Позже</button><button class="btn pri" id="z_go" ${pl.length?'':'disabled'}>Принять новую ЗПТ</button></div>`,true);
   const kb=document.getElementById('z_keep'); if(kb) kb.onclick=()=>{ S.zptSeen=S.zptSeen||{}; for(const x of free) S.zptSeen[x.p.id]=x.z; save(`ЗПТ из калькуляций просмотрена, оставлена прежняя: ${free.length} изделий`); closeDlg(); render(); };
   z_go.onclick=()=>{ if(!confirm(`Принять новую ЗПТ у ${pl.length} изделий?`)) return; const date=z_date.value||today();
@@ -876,7 +876,7 @@ function dlgZpt2(){
       if((p.zptItems||[]).length) p.zptAck=R(zptTotal(p),4); }
     S.events.push(ev); save(ev.title); closeDlg(); render();
     // сразу к ценам, которые перестали покрывать расходы
-    if(low.length){ toast(`ЗПТ обновлена. Наценка ниже порога у ${low.length} — пересмотрите цены`); dlgReprice(); } else toast('ЗПТ обновлена, наценка в порядке'); };
+    if(low.length){ toast(`ЗПТ обновлена. Наценка ниже порога у ${low.length}, пересмотрите цены`); dlgReprice(); } else toast('ЗПТ обновлена, наценка в порядке'); };
 }
 function undoEvent(id){
   const ev=S.events.find(e=>e.id===id); if(!ev||!ev.undo) return;
@@ -908,9 +908,9 @@ function renderAn(m){
     <div class="card stat"><span>Доля юаня в себестоимости (всего)</span><b>${nf(sum('cny')/tot*100,1)}%</b></div>
     <div class="card stat"><span>Доля ЗПТ</span><b>${nf(sum('zpt')/tot*100,1)}%</b></div>
     <div class="card stat"><span>Доля упаковки</span><b>${nf(sum('pack')/tot*100,1)}%</b></div></div>
-  <div class="card"><h3>Курс юаня +1 ₽ — на сколько вырастет себестоимость</h3><div class="muted" style="margin-bottom:8px">Изделия, сильнее всего зависящие от курса.</div>
+  <div class="card"><h3>Курс юаня +1 ₽: на сколько вырастет себестоимость</h3><div class="muted" style="margin-bottom:8px">Изделия, сильнее всего зависящие от курса.</div>
     <table><thead><tr><th>Артикул</th><th>Наименование</th><th class="n">Доля юаня</th><th class="n">+1 ₽ к курсу</th></tr></thead><tbody>${sens.map(x=>`<tr class="click" onclick="dlgProd('${x.p.id}')"><td>${esc(x.p.art)}</td><td>${esc(x.p.name)}</td><td class="n">${nf(x.s*100,0)}%</td><td class="n">${pct(x.s/S.settings.cny*100,2)}</td></tr>`).join('')}</tbody></table></div>
-  <div class="card" style="margin-top:16px"><h3>Как росли окончательные цены</h3><div class="muted" style="margin-bottom:8px">По листам прошлых расчётов в Excel и по изменениям в программе. Медиана — у половины изделий рост меньше, у половины больше.</div>
+  <div class="card" style="margin-top:16px"><h3>Как росли окончательные цены</h3><div class="muted" style="margin-bottom:8px">По листам прошлых расчётов в Excel и по изменениям в программе. Медиана: у половины изделий рост меньше, у половины больше.</div>
     <table><thead><tr><th>С</th><th>По</th><th class="n">Изделий сравнено</th><th class="n">Медиана роста</th></tr></thead><tbody>${step.map(x=>`<tr><td>${fd(x.from)}</td><td>${fd(x.to)}</td><td class="n">${x.n}</td><td class="n ${pcls(x.med)}">${pct(x.med)}</td></tr>`).join('')}</tbody></table></div>
   <div class="card" style="margin-top:16px"><h3>Изменения в программе</h3>${ev.length?`<table><thead><tr><th>Дата</th><th>Что</th><th></th></tr></thead><tbody>${ev.map(e=>`<tr><td>${fd(e.date)}</td><td>${esc(e.title)}</td><td>${e===lastUndo?`<button class="btn sm danger" onclick="undoEvent('${e.id}')">Отменить</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Пока ничего.</div>'}</div>`;
 }
@@ -919,7 +919,7 @@ function renderAn(m){
 function renderChk(m){
   const e=ISS.filter(i=>i.level==='error'), w=ISS.filter(i=>i.level==='warn');
   const blk=(list,cls,t)=>list.length?`<div class="card" style="margin-top:16px"><h3>${t} · ${list.length}</h3><table><tbody>${list.map(i=>`<tr class="r-${cls}"><td style="width:36%">${esc(i.where)}</td><td>${esc(i.text)}</td><td style="width:90px">${i.pid?`<button class="btn sm" onclick="dlgProd('${i.pid}')">Открыть</button>`:i.mid?`<button class="btn sm" onclick="dlgMat('${i.mid}')">Открыть</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'';
-  m.innerHTML=`<div class="card"><h3>Контроль данных</h3><div class="muted">Проверяется каждое изделие и материал после любого изменения. <b style="color:var(--err)">Ошибки</b> — цене верить нельзя. <b style="color:var(--warn)">Предупреждения</b> — выглядит подозрительно, проверьте.</div>${ISS.length?'':'<div class="msg ok" style="margin-top:12px">Замечаний нет.</div>'}</div>${blk(e,'err','Ошибки')}${blk(w,'warn','Предупреждения')}`;
+  m.innerHTML=`<div class="card"><h3>Контроль данных</h3><div class="muted">Проверяется каждое изделие и материал после любого изменения. <b style="color:var(--err)">Ошибки</b>: цене верить нельзя. <b style="color:var(--warn)">Предупреждения</b>: выглядит подозрительно, проверьте.</div>${ISS.length?'':'<div class="msg ok" style="margin-top:12px">Замечаний нет.</div>'}</div>${blk(e,'err','Ошибки')}${blk(w,'warn','Предупреждения')}`;
 }
 
 /* ===================== Настройки ===================== */
@@ -930,13 +930,13 @@ function renderSet(m){
     <label class="f"><span>Курс евро, ₽</span><input type="text" id="t_e" value="${String(s.eur).replace('.',',')}"><div class="hint">В расчёте Excel курс евро не участвует ни в одной формуле.</div></label>
     <label class="f"><span>Минимальная наценка цены со скидкой, %</span><input type="text" id="t_m" value="${s.minMargin}"></label>
     <label class="f"><span>Окончательная цена отличается от цены по формуле больше, %</span><input type="text" id="t_d" value="${s.warnPriceDev}"></label>
-    <label class="f"><span>Цена материала изменилась больше, % — пересмотреть цену изделия</span><input type="text" id="t_j" value="${s.warnMatJump}"><div class="hint">Сравнивается с ценой, принятой в изделии. Этот же порог предупреждает об ошибке при вводе цены материала.</div></label>
-    <label class="f"><span>Калькуляция (ЗПТ) изменилась больше, % — пересмотреть цену изделия</span><input type="text" id="t_z" value="${s.warnCalcJump}"><div class="hint">Сравнивается с ЗПТ калькуляции, принятой в изделии.</div></label></div>
-    <h3 style="margin:16px 0 4px">Маржинальность</h3><div class="hint" style="margin-bottom:6px">Минимальная цена изделия = себестоимость × (1 + маржинальность). Пустое поле у группы — действует общая.</div>
+    <label class="f"><span>Цена материала изменилась больше, %, пересмотреть цену изделия</span><input type="text" id="t_j" value="${s.warnMatJump}"><div class="hint">Сравнивается с ценой, принятой в изделии. Этот же порог предупреждает об ошибке при вводе цены материала.</div></label>
+    <label class="f"><span>Калькуляция (ЗПТ) изменилась больше, %, пересмотреть цену изделия</span><input type="text" id="t_z" value="${s.warnCalcJump}"><div class="hint">Сравнивается с ЗПТ калькуляции, принятой в изделии.</div></label></div>
+    <h3 style="margin:16px 0 4px">Маржинальность</h3><div class="hint" style="margin-bottom:6px">Минимальная цена изделия = себестоимость × (1 + маржинальность). Если поле группы пустое, действует общая.</div>
     <table class="mg-t"><tbody><tr><td><b>Общая</b><div class="hint">изделия без группы и группы без своей</div></td><td class="n"><input type="text" id="t_mg" value="${String(s.margDef).replace('.',',')}" inputmode="decimal"> %</td></tr>
     ${S.pgroups.map(g=>{ const n=S.prods.filter(p=>grpOf(p)===g.id).length; return `<tr><td>${esc(g.name)} <span class="muted">· ${n} ${plural(n,'изделие','изделия','изделий')}</span></td><td class="n"><input type="text" data-mg="${g.id}" value="${s.marg[g.id]!=null?String(s.marg[g.id]).replace('.',','):''}" placeholder="${String(s.margDef).replace('.',',')}" inputmode="decimal"> %</td></tr>`; }).join('')}</tbody></table>
-    ${S.pgroups.length?'':'<div class="hint">Групп пока нет — их создают в Ценах кнопкой «Группы…».</div>'}
-    <label class="f" style="margin-top:12px"><span>Комментарий: что и почему меняете</span><textarea id="t_note" rows="2" placeholder="Например: порог по материалам снижен до 20% — поставщик поднимает цены чаще"></textarea></label>
+    ${S.pgroups.length?'':'<div class="hint">Групп пока нет. Их создают в Ценах кнопкой «Группы…».</div>'}
+    <label class="f" style="margin-top:12px"><span>Комментарий: что и почему меняете</span><textarea id="t_note" rows="2" placeholder="Например: порог по материалам снижен до 20%, поставщик поднимает цены чаще"></textarea></label>
     <div id="t_msg"></div><button class="btn pri" id="t_go">Сохранить</button></div>
     <h3 style="margin-top:18px">Последние изменения параметров</h3>${S.setLog.length?`<div class="set-log">${S.setLog.slice(0,30).map(l=>`<div class="meta-n"><span>${metaTime(l.at)} · <b>${esc(l.by)}</b></span>${l.ch&&l.ch.length?`<div>${l.ch.map(esc).join('<br>')}</div>`:''}${l.text?`<div class="set-c">${esc(l.text)}</div>`:''}</div>`).join('')}</div>`:'<div class="hint">Параметры ещё не меняли.</div>'}</div>
   <div class="card"><h3>Резервная копия и выгрузка</h3><div class="muted" style="margin-bottom:10px">Данные хранятся в этом браузере. Копия переносит их на другой компьютер.</div>
@@ -947,11 +947,11 @@ function renderSet(m){
   const readMg=()=>{ const o={}; sf.querySelectorAll('[data-mg]').forEach(i=>{ if(i.value.trim()) o[i.dataset.mg]=num(i.value); }); return o; };
   const read=()=>({...s,cny:num(t_c.value),eur:num(t_e.value),minMargin:num(t_m.value),margDef:num(t_mg.value),marg:readMg(),warnPriceDev:num(t_d.value),warnMatJump:num(t_j.value),warnCalcJump:num(t_z.value)});
   const LAB={cny:'Курс юаня',eur:'Курс евро',minMargin:'Минимальная наценка, %',margDef:'Маржинальность общая, %',warnPriceDev:'Отклонение цены от расчётной, %',warnMatJump:'Порог пересмотра по материалам, %',warnCalcJump:'Порог пересмотра по калькуляциям, %'};
-  const chk=()=>{ const n=read(), l=[]; if(!(n.cny>5&&n.cny<40)) l.push({level:'error',text:'Курс юаня — от 5 до 40 ₽.'}); if(!(n.eur>0)) l.push({level:'error',text:'Курс евро — положительное число.'});
-    for(const k of ['minMargin','margDef','warnPriceDev','warnMatJump','warnCalcJump']) if(!(n[k]>=0)) l.push({level:'error',text:'Все параметры — неотрицательные числа.'});
-    if(Object.values(n.marg).some(v=>!(v>=0))) l.push({level:'error',text:'Маржинальность группы — неотрицательное число или пусто.'});
+  const chk=()=>{ const n=read(), l=[]; if(!(n.cny>5&&n.cny<40)) l.push({level:'error',text:'Курс юаня: от 5 до 40 ₽.'}); if(!(n.eur>0)) l.push({level:'error',text:'Курс евро: положительное число.'});
+    for(const k of ['minMargin','margDef','warnPriceDev','warnMatJump','warnCalcJump']) if(!(n[k]>=0)) l.push({level:'error',text:'Все параметры: неотрицательные числа.'});
+    if(Object.values(n.marg).some(v=>!(v>=0))) l.push({level:'error',text:'Маржинальность группы: неотрицательное число или пусто.'});
     sf.querySelectorAll('[data-mg],#t_mg').forEach(i=>i.className=!i.value.trim()&&i.id!=='t_mg'||num(i.value)>=0?'':'bad');
-    if(n.cny!==s.cny&&!l.length) l.push({level:'warn',text:'Курс меняется без записи в историю. Цены материалов в юанях пересчитаются, цены в изделиях — нет: где разница больше порога, программа попросит пересмотреть цену.'});
+    if(n.cny!==s.cny&&!l.length) l.push({level:'warn',text:'Курс меняется без записи в историю. Цены материалов в юанях пересчитаются, цены в изделиях не изменятся: где разница больше порога, программа попросит пересмотреть цену.'});
     t_msg.innerHTML=issuesHtml(l.slice(0,3)); t_go.disabled=l.some(i=>i.level==='error'); return n; };
   sf.addEventListener('input',chk); chk();
   t_go.onclick=()=>{ const n=chk(); if(t_go.disabled) return; const note=t_note.value.trim();
@@ -961,7 +961,7 @@ function renderSet(m){
     const mgCh=n.margDef!==s.margDef||S.pgroups.some(g=>s.marg[g.id]!==n.marg[g.id]);
     if(!ch.length&&!note){ toast('Ничего не изменилось'); return; }
     S.settings=n; S.setLog.unshift({at:new Date().toISOString(),by:CU().name,ch,text:note}); S.setLog=S.setLog.slice(0,200);
-    save(ch.length?'Параметры: '+ch.join('; ')+(note?' — '+note:''):'Комментарий к параметрам: '+note); render(); toast('Сохранено');
+    save(ch.length?'Параметры: '+ch.join('; ')+(note?': '+note:''):'Комментарий к параметрам: '+note); render(); toast('Сохранено');
     // маржинальность изменилась — сразу предлагаем пересчитать записанные окончательные цены по формуле
     if(mgCh&&S.prods.some(p=>{ const c=cost(p); return c.total>0&&p.price!=null&&Math.abs(R(calcPrice(p,c),2)-p.price)>=0.005; })) dlgReprice({how:'calc',who:'all',down:'0'}); };
 }
@@ -970,7 +970,7 @@ function backup(){ S.meta=S.meta||{}; S.meta.backup=new Date().toISOString(); do
 function restore(){
   const inp=document.createElement('input'); inp.type='file'; inp.accept='.json,application/json';
   inp.onchange=()=>{ const f=inp.files[0]; if(!f) return; f.text().then(t=>{ let d; try{ d=JSON.parse(t); }catch(e){ alert('Файл не читается.'); return; }
-    if(!d||!Array.isArray(d.prods)||!d.mats||!d.settings){ alert('Это не копия программы цен — загрузка отменена, данные не тронуты.'); return; }
+    if(!d||!Array.isArray(d.prods)||!d.mats||!d.settings){ alert('Это не копия программы цен, загрузка отменена, данные не тронуты.'); return; }
     if(!confirm(`Заменить текущие данные копией? В копии ${d.prods.length} изделий.`)) return; d.events=d.events||[]; d.log=d.log||[]; S=d; prep(); save('Загружена копия'); render(); }); };
   inp.click();
 }

@@ -1,13 +1,13 @@
 /* Копирование и вставка во всех справочниках и карточках.
-   В окне программы (Electron) нет меню правой кнопки, а строки таблиц открывают карточку по щелчку —
+   В окне программы (Electron) нет меню правой кнопки, а строки таблиц открывают карточку по щелчку:
    поэтому выделить мышью и скопировать артикул или название было нельзя. Здесь: своё меню правой кнопки
    и защита выделения от щелчка по строке. Ctrl+C / Ctrl+V / Ctrl+X / Ctrl+A работают как обычно. */
 (function(){
   if(window.__clip) return; window.__clip=1;
   const css=`.clip-m{position:fixed;inset:auto;margin:0;padding:4px;min-width:200px;max-width:360px;background:#fff;border:1px solid #d9dfea;border-radius:10px;box-shadow:0 10px 30px rgba(20,32,60,.18);font:13.5px/1.3 "Segoe UI",system-ui,sans-serif;color:#152033;z-index:2147483647}
 .clip-m button{display:flex;justify-content:space-between;gap:18px;width:100%;padding:7px 10px;border:0;background:none;border-radius:7px;text-align:left;font:inherit;color:inherit;cursor:pointer}
-.clip-m button:hover,.clip-m button:focus-visible{background:#eef2fc;outline:none}.clip-m button:disabled{color:#a6aebf;background:none;cursor:default}
-.clip-m kbd{font:inherit;color:#8a93a6}.clip-m hr{border:0;border-top:1px solid #e3e7ef;margin:4px 2px}
+.clip-m button:hover,.clip-m button:focus-visible{background:#eef2fc;outline:none}.clip-m button:disabled{color:#8c95a8;background:none;cursor:default}
+.clip-m kbd{font:inherit;color:#6b7489}.clip-m hr{border:0;border-top:1px solid #e3e7ef;margin:4px 2px}
 .clip-t{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#152033;color:#fff;padding:8px 14px;border-radius:9px;font:13px "Segoe UI",system-ui,sans-serif;z-index:2147483647;pointer-events:none}
 tbody td,.hint,h3,.dlg-h,.card{-webkit-user-select:text;user-select:text}`;
   const st=document.createElement('style'); st.textContent=css; (document.head||document.documentElement).appendChild(st);
@@ -21,6 +21,20 @@ tbody td,.hint,h3,.dlg-h,.card{-webkit-user-select:text;user-select:text}`;
     const moved=down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>4, s=getSelection();
     if((moved||e.detail>1)&&s&&!s.isCollapsed&&String(s).trim()){ e.stopPropagation(); e.preventDefault(); }
   },true);
+
+  /* ---------- строки таблиц с клавиатуры ---------- */
+  // Строка с карточкой открывалась только мышью: Tab её пропускал. Теперь строка получает фокус,
+  // Enter или пробел открывают её, как щелчок, стрелки переходят по строкам. Таблицы
+  // перерисовываются целиком, поэтому метку ставим после каждой перерисовки, одним проходом на кадр.
+  let tabPending=false;
+  const markRows=()=>{ tabPending=false; for(const tr of document.querySelectorAll('tr.click:not([tabindex]),tr.grp-h:not([tabindex])')) tr.tabIndex=0; };
+  new MutationObserver(()=>{ if(!tabPending){ tabPending=true; requestAnimationFrame(markRows); } }).observe(document.documentElement,{childList:true,subtree:true});
+  document.addEventListener('keydown',e=>{
+    const tr=e.target; if(!(tr instanceof HTMLElement)||!tr.matches('tr.click,tr.grp-h')||e.altKey||e.ctrlKey||e.metaKey) return;
+    if(e.key==='Enter'||e.key===' '){ e.preventDefault(); tr.click(); }
+    else if(e.key==='ArrowDown'||e.key==='ArrowUp'){ let n=tr; do{ n=e.key==='ArrowDown'?n.nextElementSibling:n.previousElementSibling; }while(n&&!n.matches('tr.click,tr.grp-h'));
+      if(n){ e.preventDefault(); n.focus(); } }
+  });
 
   /* ---------- буфер обмена ---------- */
   const host=()=>[...document.querySelectorAll('dialog[open]')].pop()||document.body;
@@ -62,8 +76,8 @@ tbody td,.hint,h3,.dlg-h,.card{-webkit-user-select:text;user-select:text}`;
     } else {
       if(selText.trim()) items.push(['Копировать','Ctrl+C',false,async()=>{ if(!document.execCommand('copy')) await put(selText); toast('Скопировано'); }]);
       else if(ownText) items.push([`Копировать «${ownText.length>40?ownText.slice(0,40)+'…':ownText}»`,'',false,async()=>{ await put(ownText); toast('Скопировано'); }]);
-      if(tr&&tr.closest('tbody')&&tr.children.length>1) items.push(['Копировать строку','',false,async()=>{ await put(rowText(tr)); toast('Строка скопирована — вставляется в Excel по ячейкам'); }]);
-      if(tb) items.push(['Копировать таблицу','',false,async()=>{ await put(tableText(tb)); toast('Таблица скопирована — вставляется в Excel'); }]);
+      if(tr&&tr.closest('tbody')&&tr.children.length>1) items.push(['Копировать строку','',false,async()=>{ await put(rowText(tr)); toast('Строка скопирована, вставляется в Excel по ячейкам'); }]);
+      if(tb) items.push(['Копировать таблицу','',false,async()=>{ await put(tableText(tb)); toast('Таблица скопирована, вставляется в Excel'); }]);
       if(!items.length) return; // пустое место — меню не нужно
     }
     e.preventDefault();

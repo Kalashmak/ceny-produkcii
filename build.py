@@ -79,7 +79,7 @@ for k, h in tpl.items():
         r = subprocess.run(['node', '--check', t.name], capture_output=True, text=True, encoding='utf8'); os.unlink(t.name)
         assert r.returncode == 0, f'{k}, скрипт {i}: {r.stderr[-300:]}'
 built = datetime.date.today().isoformat()
-shell = rd(SRC + 'shell.js') + '\n' + clip
+shell = rd(SRC + 'shell.js') + '\n' + rd(SRC + 'news.js') + '\n' + clip
 shell = must(shell, '/*__VERSION__*/0', str(VERSION))
 shell = must(shell, "/*__BUILT__*/''", json.dumps(built))
 shell = must(shell, "/*__UPDATE_URL__*/''", json.dumps(UPDATE_URL))

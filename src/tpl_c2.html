@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Сдельные расценки — цех 2</title>
+<title>Сдельные расценки, цех 2</title>
 <style>
 :root{
   --bg:#f4f5f7; --panel:#fff; --ink:#1d2330; --muted:#667085; --line:#e3e6ec; --soft:#f8f9fb;
@@ -185,11 +185,11 @@ function opBase(op){
 function valueAt(g, date){ let v=null; for(const e of g.history){ if(e.date<=date && metric(e,g)) v=e; } return v; }
 
 /* ===================== формат ===================== */
-const nf=(x,d=2)=> x==null||!isFinite(x)? '—' : x.toLocaleString('ru-RU',{minimumFractionDigits:d,maximumFractionDigits:d});
-const nfa=(x,max=4)=> x==null||!isFinite(x)? '—' : x.toLocaleString('ru-RU',{maximumFractionDigits:max});
-const pct=(x,d=1)=> x==null||!isFinite(x)? '—' : (x>0?'+':'')+nf(x,d)+'%';
+const nf=(x,d=2)=> x==null||!isFinite(x)? 'нет' : x.toLocaleString('ru-RU',{minimumFractionDigits:d,maximumFractionDigits:d});
+const nfa=(x,max=4)=> x==null||!isFinite(x)? 'нет' : x.toLocaleString('ru-RU',{maximumFractionDigits:max});
+const pct=(x,d=1)=> x==null||!isFinite(x)? 'нет' : (x>0?'+':'')+nf(x,d)+'%';
 const pcls=x=> x>0.05?'up':x<-0.05?'down':'';
-const fd=s=> s? s.split('-').reverse().join('.') : '—';
+const fd=s=> s? s.split('-').reverse().join('.') : 'нет';
 const esc=s=> String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function money(x){ return nf(x,0)+' ₽'; }
 // Число из поля: «7,33», «7.33», «1:30» (мин:сек), пробелы-разделители тысяч
@@ -215,8 +215,8 @@ function checkOp(op, g, all){
   const rate=rateOf(op,g);
   if(rate<10**-RD(g)) E('Расценка округляется до нуля: проверьте время и штуки.');
   const per=op.time/op.pcs;
-  if(per<(g.minPer||0.3)) W(`На одну штуку получается ${nfa(per,3)} с — очень мало. Не перепутаны ли штуки и секунды?`);
-  if(op.time>(g.maxTime||1800)) W(`Время ${nfa(op.time)} с — это больше ${nfa((g.maxTime||1800)/60,1)} мин. Не перепутаны ли единицы (минуты, часы вместо секунд)?`);
+  if(per<(g.minPer||0.3)) W(`На одну штуку получается ${nfa(per,3)} с, очень мало. Не перепутаны ли штуки и секунды?`);
+  if(op.time>(g.maxTime||1800)) W(`Время ${nfa(op.time)} с, это больше ${nfa((g.maxTime||1800)/60,1)} мин. Не перепутаны ли единицы (минуты, часы вместо секунд)?`);
   if(all){
     const dup=all.filter(o=>o!==op && o.id!==op.id && o.groupId===op.groupId && norm(o.art)===norm(op.art) && norm(o.name)===norm(op.name) && norm(o.oper)===norm(op.oper) && o.pcs===op.pcs);
     if(dup.length) W('Такая же операция (артикул, название, операция, штуки) уже есть на участке.');
@@ -225,7 +225,7 @@ function checkOp(op, g, all){
   if(b && b.rate && gc){
     const ch=(rate/b.rate-1)*100;
     if(Math.abs(ch-gc.pct)>S.settings.warnRateDeviation)
-      W(`Расценка изменилась на ${pct(ch)} (было ${nf(b.rate,RD(g))} с ${fd(b.date)}), а участок повышен на ${pct(gc.pct)}. Менялось время или штуки — проверьте.`);
+      W(`Расценка изменилась на ${pct(ch)} (было ${nf(b.rate,RD(g))} с ${fd(b.date)}), а участок повышен на ${pct(gc.pct)}. Менялось время или штуки, проверьте.`);
   }
   return out;
 }
@@ -238,8 +238,8 @@ function checkPrice(op, g, all){
   else if(op.price<0.01) E('Расценка меньше копейки.');
   if(out.length) return out;
   if(g.cycle){
-    if(!(Number.isInteger(op.places)&&op.places>=1&&op.places<=50)) E('«Мест в электроде» — целое число от 1.');
-    if(!(isFinite(op.cycle)&&op.cycle>0&&op.cycle<5)) E('Цена цикла — положительное число рублей (например 0,13).');
+    if(!(Number.isInteger(op.places)&&op.places>=1&&op.places<=50)) E('«Мест в электроде»: целое число от 1.');
+    if(!(isFinite(op.cycle)&&op.cycle>0&&op.cycle<5)) E('Цена цикла: положительное число рублей (например 0,13).');
   }
   if(out.length) return out;
   if(all){
@@ -260,7 +260,7 @@ function checkPrice(op, g, all){
   if(b && b.rate && gc){
     const ch=(op.price/b.rate-1)*100;
     if(Math.abs(ch-gc.pct)>S.settings.warnRateDeviation)
-      W(`Цена изменилась на ${pct(ch)} (было ${nf(b.rate,3)} с ${fd(b.date)}), а раздел повышен на ${pct(gc.pct)}. Цену правили вручную — проверьте.`);
+      W(`Цена изменилась на ${pct(ch)} (было ${nf(b.rate,3)} с ${fd(b.date)}), а раздел повышен на ${pct(gc.pct)}. Цену правили вручную, проверьте.`);
   }
   return out;
 }
@@ -271,22 +271,22 @@ function checkGroup(g){
   if(!g.name||!g.name.trim()) E('Нет названия участка.');
   if(g.kind==='tariff'){ if(!(g.variants||[]).length) E('У прейскуранта нет ни одного столбца.'); }
   else if(!(isFinite(g.monthly)&&g.monthly>0)) E('Не указан оклад (зарплата в месяц с премией).');
-  else if(g.monthly<10000||g.monthly>1000000) W(`Оклад ${money(g.monthly)} вне обычного диапазона — нет ли лишнего или пропущенного нуля?`);
+  else if(g.monthly<10000||g.monthly>1000000) W(`Оклад ${money(g.monthly)} вне обычного диапазона, нет ли лишнего или пропущенного нуля?`);
   if(g.kind==='piece' && !(isFinite(g.netHours)&&g.netHours>0&&g.netHours<=s.shiftHours)) E(`Чистое время должно быть больше 0 и не больше смены (${s.shiftHours} ч).`);
   const c=groupChange(g);
   if(c){
     if(c.pct<0) W(`${g.kind==='piece'?'Цена секунды':g.kind==='tariff'?'Прейскурант':'Цена часа'} снизилась на ${pct(c.pct)} к ${fd(c.from)}.`);
-    else if(c.pct>s.warnSalaryJump) W(`Рост ${pct(c.pct)} к ${fd(c.from)} — больше порога ${s.warnSalaryJump}%.`);
+    else if(c.pct>s.warnSalaryJump) W(`Рост ${pct(c.pct)} к ${fd(c.from)}, больше порога ${s.warnSalaryJump}%.`);
   }
   return out;
 }
 function checkSettings(s){
   const out=[], E=t=>out.push({level:'error',text:t});
   if(!(s.bonusPct>=0&&s.bonusPct<=200)) E('Премия должна быть от 0 до 200%.');
-  if(!(s.workDays>=15&&s.workDays<=26)) E('Среднее число рабочих дней в месяце — от 15 до 26.');
-  if(!(s.shiftHours>=1&&s.shiftHours<=24)) E('Длительность смены — от 1 до 24 часов.');
-  if(!(s.ndflPct>=0&&s.ndflPct<=50)) E('НДФЛ — от 0 до 50%.');
-  if(!((s.calcTax1??1.3)>=1&&(s.calcTax1??1.3)<=3&&(s.calcTax2??1.2)>=1&&(s.calcTax2??1.2)<=3)) E('Множители калькуляции — от 1 до 3.');
+  if(!(s.workDays>=15&&s.workDays<=26)) E('Среднее число рабочих дней в месяце: от 15 до 26.');
+  if(!(s.shiftHours>=1&&s.shiftHours<=24)) E('Длительность смены: от 1 до 24 часов.');
+  if(!(s.ndflPct>=0&&s.ndflPct<=50)) E('НДФЛ: от 0 до 50%.');
+  if(!((s.calcTax1??1.3)>=1&&(s.calcTax1??1.3)<=3&&(s.calcTax2??1.2)>=1&&(s.calcTax2??1.2)<=3)) E('Множители калькуляции: от 1 до 3.');
   return out;
 }
 function allIssues(){
@@ -379,7 +379,7 @@ function renderTariff(m,g){
     <div class="row no-print"><button class="btn" onclick="incOnly('${g.id}')">Повысить на коэффициент</button><button class="btn" onclick="dlgGroup('${g.id}')">Участок…</button></div></div>
     ${gi.map(i=>`<div class="msg ${i.level==='error'?'err':'warn'}">${esc(i.text)}</div>`).join('')}
     <div class="hint" style="margin-top:10px">Цены не считаются от оклада: они заданы готовыми и при повышении умножаются на коэффициент (с округлением до 3 знаков).</div>
-    ${g.cycle?`<div class="hint">Накопленный рост с базы: ×${nfa(g.index,4)}. У новой позиции укажите места на электроде и цену цикла — программа подставит расценку аналога.</div>`:''}
+    ${g.cycle?`<div class="hint">Накопленный рост с базы: ×${nfa(g.index,4)}. У новой позиции укажите места на электроде и цену цикла, программа подставит расценку аналога.</div>`:''}
     ${g.notes?`<div class="msg info" style="margin-top:10px;white-space:pre-line">${esc(g.notes)}</div>`:''}</div>
     <div class="toolbar no-print"><input type="text" placeholder="Поиск по артикулу или названию" value="${esc(ui.q)}" oninput="ui.q=this.value;renderTable()" id="q">
       <button class="btn pri" onclick="dlgOp(null,'${g.id}')">+ Позиция</button><span class="muted" id="cnt"></span></div>
@@ -393,10 +393,10 @@ function renderTariffTable(g){
   // строка таблицы — артикул + наименование: у школьных обложек одно название на много артикулов
   const q=norm(ui.q), all=opsOf(g.id), K=o=>o.art+'\u0001'+o.name, hasArt=all.some(o=>o.art), d=RD(g);
   const names=[...new Set(all.map(K))].filter(n=>!q||norm(n.replace('\u0001',' ')).includes(q)), gc=groupChange(g);
-  document.getElementById('cnt').textContent=`${names.length} ${plural(names.length,'строка','строки','строк')} · ${all.length} ${plural(all.length,'цена','цены','цен')} · под ценой — рост${gc?' к '+fd(gc.from):''}`;
+  document.getElementById('cnt').textContent=`${names.length} ${plural(names.length,'строка','строки','строк')} · ${all.length} ${plural(all.length,'цена','цены','цен')} · под ценой: рост${gc?' к '+fd(gc.from):''}`;
   document.getElementById('tbl').innerHTML= names.length? `<table><thead><tr>${hasArt?'<th>Артикул</th>':''}<th>Наименование</th>${g.cycle?'<th class="n">Мест в электроде</th><th class="n">Цена цикла (база)</th>':''}${g.variants.map(v=>`<th class="n">${esc(v)}</th>`).join('')}</tr></thead><tbody>`+
     names.map(n=>{ const row=all.filter(o=>K(o)===n), o0=row[0];
-      return `<tr>${hasArt?`<td style="white-space:nowrap">${esc(o0.art)}</td>`:''}<td>${esc(o0.name)}</td>${g.cycle?`<td class="n">${o0.places??'—'}</td><td class="n">${o0.cycle!=null?nfa(o0.cycle,4):'—'}</td>`:''}${g.variants.map(v=>{ const o=row.find(x=>x.variant===v); if(!o) return '<td class="n muted">—</td>';
+      return `<tr>${hasArt?`<td style="white-space:nowrap">${esc(o0.art)}</td>`:''}<td>${esc(o0.name)}</td>${g.cycle?`<td class="n">${o0.places??'нет'}</td><td class="n">${o0.cycle!=null?nfa(o0.cycle,4):'нет'}</td>`:''}${g.variants.map(v=>{ const o=row.find(x=>x.variant===v); if(!o) return '<td class="n muted">нет</td>';
         const b=opBase(o), ch=b&&b.rate?(o.price/b.rate-1)*100:null, is=issuesFor(g.id,o.id), l=lvl(is);
         return `<td class="n cc ${l?'c-'+l:''}${o.status==='work'?' inwork':''}" onclick="dlgOp('${o.id}')" title="${esc(is.map(x=>x.text).join('\n'))}"><b>${nf(o.price,d)}</b><br><small class="${pcls(ch)}">${b?pct(ch):'новая'}</small></td>`; }).join('')}</tr>`; }).join('')+`</tbody></table>`
     : `<div class="empty">${q?'Ничего не найдено.':'Позиций пока нет.'}</div>`;
@@ -411,15 +411,15 @@ function renderTable(){
     list.map((o,i)=>{
       const r=rateOf(o,g), b=opBase(o), l=lvl(issuesFor(g.id,o.id)), last=o.history[o.history.length-1];
       const ch=b&&b.rate? (r/b.rate-1)*100 : null;
-      return `<tr class="click ${l?'r-'+l:''}${o.status==='work'?' inwork':''}" onclick="dlgOp('${o.id}')" title="${esc(issuesFor(g.id,o.id).map(x=>x.text).join('\n'))}"><td class="n">${i+1}</td><td>${esc(o.art)}</td><td>${esc(o.name)}</td>${hasOp?`<td class="muted" style="max-width:340px">${esc(o.oper||'')}</td>`:''}<td class="n">${o.pcs}</td><td class="n">${nfa(o.time)}</td><td class="n">${nfa(o.time/o.pcs,3)}</td><td class="n"><b>${nf(r,d)}</b></td><td class="n">${b?nf(b.rate,d):'—'}</td><td class="n ${pcls(ch)}">${pct(ch)}</td><td class="n">${fd(last&&last.date)}${o.mod?`<div class="hint">${esc(o.mod.by)}</div>`:''}</td></tr>`;
+      return `<tr class="click ${l?'r-'+l:''}${o.status==='work'?' inwork':''}" onclick="dlgOp('${o.id}')" title="${esc(issuesFor(g.id,o.id).map(x=>x.text).join('\n'))}"><td class="n">${i+1}</td><td>${esc(o.art)}</td><td>${esc(o.name)}</td>${hasOp?`<td class="muted" style="max-width:340px">${esc(o.oper||'')}</td>`:''}<td class="n">${o.pcs}</td><td class="n">${nfa(o.time)}</td><td class="n">${nfa(o.time/o.pcs,3)}</td><td class="n"><b>${nf(r,d)}</b></td><td class="n">${b?nf(b.rate,d):'нет'}</td><td class="n ${pcls(ch)}">${pct(ch)}</td><td class="n">${fd(last&&last.date)}${o.mod?`<div class="hint">${esc(o.mod.by)}</div>`:''}</td></tr>`;
     }).join('')+`</tbody></table>` : `<div class="empty">${q?'Ничего не найдено.':'Операций пока нет. Добавьте первую или вставьте список из Excel.'}</div>`;
 }
 function histTable(g){
   const h=g.history;
   if(g.kind==='tariff') return `<table><thead><tr><th>С даты</th><th class="n">Коэффициент к прошлому</th><th class="n">Рост</th><th class="n">Накопленный индекс (от ${fd(h[0].date)})</th><th>Основание</th></tr></thead><tbody>`+
-    h.map((e,i)=>{ const k=i?e.index/h[i-1].index:null; return `<tr><td>${fd(e.date)}</td><td class="n">${k?'×'+nfa(k,4):'—'}</td><td class="n ${k?pcls(k-1):''}">${k?pct((k-1)*100):'—'}</td><td class="n">${nfa(e.index,4)}</td><td>${esc(e.reason||'')}</td></tr>`; }).reverse().join('')+`</tbody></table>`;
+    h.map((e,i)=>{ const k=i?e.index/h[i-1].index:null; return `<tr><td>${fd(e.date)}</td><td class="n">${k?'×'+nfa(k,4):'нет'}</td><td class="n ${k?pcls(k-1):''}">${k?pct((k-1)*100):'нет'}</td><td class="n">${nfa(e.index,4)}</td><td>${esc(e.reason||'')}</td></tr>`; }).reverse().join('')+`</tbody></table>`;
   return `<table><thead><tr><th>С даты</th><th class="n">Оклад с премией</th>${g.kind==='piece'?'<th class="n">Чистое время, ч</th><th class="n">Секунда, ₽</th>':'<th class="n">Час, ₽</th>'}<th class="n">Рост к прошлому</th><th>Основание</th></tr></thead><tbody>`+
-    h.map((e,i)=>{ const p=i?metric(h[i-1],g):null, v=metric(e,g); return `<tr><td>${fd(e.date)}</td><td class="n">${e.monthly?money(e.monthly):'—'}</td>${g.kind==='piece'?`<td class="n">${e.netHours?nfa(e.netHours):'—'}</td><td class="n">${nf(v,SD(g))}</td>`:`<td class="n">${nf(v,0)}</td>`}<td class="n ${p?pcls(v/p-1):''}">${p?pct((v/p-1)*100):'—'}</td><td>${esc(e.reason||'')}</td></tr>`; }).reverse().join('')+`</tbody></table>`;
+    h.map((e,i)=>{ const p=i?metric(h[i-1],g):null, v=metric(e,g); return `<tr><td>${fd(e.date)}</td><td class="n">${e.monthly?money(e.monthly):'нет'}</td>${g.kind==='piece'?`<td class="n">${e.netHours?nfa(e.netHours):'нет'}</td><td class="n">${nf(v,SD(g))}</td>`:`<td class="n">${nf(v,0)}</td>`}<td class="n ${p?pcls(v/p-1):''}">${p?pct((v/p-1)*100):'нет'}</td><td>${esc(e.reason||'')}</td></tr>`; }).reverse().join('')+`</tbody></table>`;
 }
 
 /* ===================== диалоги ===================== */
@@ -440,9 +440,9 @@ function dlgOp(oid, gid){
     <div class="grid2"><label class="f"><span>Артикул</span><input type="text" id="o_art" value="${esc(op.art)}"></label>
     <label class="f"><span>Дата изменения</span><input type="date" id="o_date" value="${today()}"></label></div>
     <label class="f"><span>Наименование изделия</span><input type="text" id="o_name" value="${esc(op.name)}"></label>
-    <label class="f"><span>Операция ${g.pcsLabel?'(вид упаковки)':'(сварка, снятие облоя…)'} — можно не заполнять</span><input type="text" id="o_oper" value="${esc(op.oper||'')}"></label>
+    <label class="f"><span>Операция ${g.pcsLabel?'(вид упаковки)':'(сварка, снятие облоя…)'}, можно не заполнять</span><input type="text" id="o_oper" value="${esc(op.oper||'')}"></label>
     <div class="grid3"><label class="f"><span>${esc(g.pcsLabel||'Штук за одну операцию')}</span><input type="text" id="o_pcs" value="${esc(op.pcs)}" inputmode="numeric"></label>
-    <label class="f"><span>${esc(g.timeLabel||'Контрольное время на операцию, с')}</span><input type="text" id="o_time" value="${esc(op.time===''?'':String(op.time).replace('.',','))}" inputmode="decimal"><div class="hint">Можно «1:30» — это 90 с</div></label>
+    <label class="f"><span>${esc(g.timeLabel||'Контрольное время на операцию, с')}</span><input type="text" id="o_time" value="${esc(op.time===''?'':String(op.time).replace('.',','))}" inputmode="decimal"><div class="hint">Можно «1:30», это 90 с</div></label>
     <label class="f"><span>Расценка без премии, ₽/шт</span><input type="text" id="o_rate" disabled></label></div>
     <div id="o_msgs"></div>
     ${oid?`<h3 style="margin-top:14px">История</h3><table><thead><tr><th>С даты</th><th class="n">Штук</th><th class="n">Время, с</th><th class="n">Расценка</th><th>Основание</th></tr></thead><tbody>${hist}</tbody></table>`:''}
@@ -459,7 +459,7 @@ function dlgOp(oid, gid){
     if(errs.length){ warns=[]; list=errs; } // пока есть ошибка, предупреждения только отвлекают
     o_pcs.className=list.some(i=>/Штук|штук/.test(i.text)&&i.level==='error')?'bad':'';
     o_time.className=errs.some(i=>/время/.test(i.text))?'bad':warns.some(i=>/[Вв]рем|секунд|минут/.test(i.text))?'wbad':'';
-    o_rate.value=errs.length?'—':nf(rateOf(c,g),RD(g));
+    o_rate.value=errs.length?'нет':nf(rateOf(c,g),RD(g));
     const prevConf=document.getElementById('o_ok'); const wasOk=prevConf&&prevConf.checked;
     o_msgs.innerHTML=issuesHtml(list)+(warns.length&&!errs.length?confirmBox('o_ok'):'');
     if(wasOk&&document.getElementById('o_ok')) o_ok.checked=true;
@@ -506,7 +506,7 @@ function dlgPrice(oid, gid){
     if(g.cycle){ c.places=num(o_pl.value); c.cycle=num(o_cy.value); } return c; };
   const recheck=e=>{
     if(g.cycle){ const c0=f(), an=Number.isInteger(c0.places)&&isFinite(c0.cycle)?analogs(c0,g,S.ops):[];
-      o_an.innerHTML=an.length?`Аналог: ${esc(an[0].art||an[0].name)} — <b>${nf(an[0].price,d)} ₽</b> (таких позиций ${an.length})`:(isFinite(c0.cycle)&&Number.isInteger(c0.places)?'Аналога с такими местами и ценой цикла нет — цену введите сами.':'');
+      o_an.innerHTML=an.length?`Аналог: ${esc(an[0].art||an[0].name)}: <b>${nf(an[0].price,d)} ₽</b> (таких позиций ${an.length})`:(isFinite(c0.cycle)&&Number.isInteger(c0.places)?'Аналога с такими местами и ценой цикла нет: цену введите сами.':'');
       // новая позиция: расценку подставляем от аналога, пока её не ввели руками
       if(!oid && an.length && e && (e.target===o_pl||e.target===o_cy) && (!o_price.value.trim()||o_price.dataset.auto)){ o_price.value=String(an[0].price).replace('.',','); o_price.dataset.auto='1'; }
       if(e && e.target===o_price) delete o_price.dataset.auto; }
@@ -551,7 +551,7 @@ function delOp(id){
 function dlgPaste(gid){
   const g=G(gid);
   openDlg(`<div class="dlg-h"><h3>Вставить операции из Excel · №${g.no}</h3><button class="btn sm" onclick="closeDlg()">✕</button></div>
-  <div class="dlg-b"><div class="msg info">Скопируйте в Excel столбцы <b>Артикул · Наименование · Штук · Время (с)</b> и вставьте сюда. Если столбцов пять — третий считается операцией (<b>Артикул · Наименование · Операция · Штук · Время</b>). Если столбцов три — артикула нет.</div>
+  <div class="dlg-b"><div class="msg info">Скопируйте в Excel столбцы <b>Артикул · Наименование · Штук · Время (с)</b> и вставьте сюда. Если столбцов пять, третий считается операцией (<b>Артикул · Наименование · Операция · Штук · Время</b>). Если столбцов три, артикула нет.</div>
   <textarea id="p_txt" rows="7" placeholder="1065.ВК	Коробка (вырубка)	2	6,29"></textarea>
   <label class="f" style="margin-top:10px;max-width:220px"><span>Дата</span><input type="date" id="p_date" value="${today()}"></label>
   <div id="p_prev"></div></div>
@@ -572,7 +572,7 @@ function dlgPaste(gid){
     }).filter(r=>!r.header);
     const ok=rows.filter(r=>!r.list.some(i=>i.level==='error'));
     const nw=ok.filter(r=>r.list.length).length;
-    p_prev.innerHTML=rows.length?`<table style="margin-top:8px"><thead><tr><th>Артикул</th><th>Наименование</th><th class="n">Шт</th><th class="n">Время</th><th class="n">Расценка</th><th>Контроль</th></tr></thead><tbody>${rows.map(r=>{const l=lvl(r.list);return `<tr class="${l?'r-'+l:''}"><td>${esc(r.op.art)}</td><td>${esc(r.op.name)}${r.op.oper?' · <span class="muted">'+esc(r.op.oper)+'</span>':''}</td><td class="n">${isNaN(r.op.pcs)?'?':r.op.pcs}</td><td class="n">${isNaN(r.op.time)?'?':nfa(r.op.time)}</td><td class="n">${l==='err'?'—':nf(rateOf(r.op,g),RD(g))}</td><td>${r.list.map(i=>esc(i.text)).join('<br>')||'✓'}</td></tr>`;}).join('')}</tbody></table>${nw?confirmBox('p_ok'):''}`:'';
+    p_prev.innerHTML=rows.length?`<table style="margin-top:8px"><thead><tr><th>Артикул</th><th>Наименование</th><th class="n">Шт</th><th class="n">Время</th><th class="n">Расценка</th><th>Контроль</th></tr></thead><tbody>${rows.map(r=>{const l=lvl(r.list);return `<tr class="${l?'r-'+l:''}"><td>${esc(r.op.art)}</td><td>${esc(r.op.name)}${r.op.oper?' · <span class="muted">'+esc(r.op.oper)+'</span>':''}</td><td class="n">${isNaN(r.op.pcs)?'?':r.op.pcs}</td><td class="n">${isNaN(r.op.time)?'?':nfa(r.op.time)}</td><td class="n">${l==='err'?'нет':nf(rateOf(r.op,g),RD(g))}</td><td>${r.list.map(i=>esc(i.text)).join('<br>')||'✓'}</td></tr>`;}).join('')}</tbody></table>${nw?confirmBox('p_ok'):''}`:'';
     const bad=rows.length-ok.length;
     p_sum.textContent=rows.length?`Будет добавлено ${ok.length}${bad?`, пропущено с ошибками ${bad}`:''}`:'';
     p_go.disabled=!ok.length||(nw&&!(document.getElementById('p_ok')||{}).checked);
@@ -606,8 +606,8 @@ function dlgSalary(gid){
     if(!list.length){
       const a=costOf(g), b=costOf(ng), ch=(b/a-1)*100;
       if(ch<0) list.push({level:'warn',text:`Это снижение на ${pct(ch)}.`});
-      if(ch>S.settings.warnSalaryJump) list.push({level:'warn',text:`Рост ${pct(ch)} — больше порога ${S.settings.warnSalaryJump}%.`});
-      if(Math.abs(ng.monthly/g.monthly-1)>0.9) list.push({level:'warn',text:'Оклад меняется почти вдвое или больше — нет ли опечатки?'});
+      if(ch>S.settings.warnSalaryJump) list.push({level:'warn',text:`Рост ${pct(ch)}, больше порога ${S.settings.warnSalaryJump}%.`});
+      if(Math.abs(ng.monthly/g.monthly-1)>0.9) list.push({level:'warn',text:'Оклад меняется почти вдвое или больше, нет ли опечатки?'});
       html=`<div class="msg info">${piece?'Секунда':'Час'}: ${nf(a,piece?SD(g):0)} → <b>${nf(b,piece?SD(g):0)} ₽</b> (<span class="${pcls(ch)}">${pct(ch)}</span>)${piece?`, пересчитается ${opsOf(g.id).length} расценок`:''}.</div>`;
     }
     const w=list.filter(i=>i.level==='warn').length, e=list.length-w, was=(document.getElementById('s_ok')||{}).checked;
@@ -640,7 +640,7 @@ function applyChange(items, date, note, coef){
     if(g.kind==='piece') for(const o of opsOf(g.id)) o.history.push({date,pcs:o.pcs,time:o.time,rate:rateOf(o,g),reason:note,eventId:ev.id});
   }
   S.events.push(ev);
-  save(`${fd(date)}: ${note} — ${items.map(i=>'№'+i.g.no).join(', ')}${coef?` (×${nfa(coef,4)})`:''}`);
+  save(`${fd(date)}: ${note}: ${items.map(i=>'№'+i.g.no).join(', ')}${coef?` (×${nfa(coef,4)})`:''}`);
 }
 function undoEvent(id){
   const ev=S.events.find(e=>e.id===id);
@@ -678,7 +678,7 @@ function dlgGroup(gid){
     if(gid&&g.kind==='tariff') n.notes=g_notes.value.trim();
     if(gid&&g.kind==='piece'){ n.secDigits=+g_sd.value; n.rateDigits=+g_rd.value; }
     const list=checkGroup(n).filter(i=>i.level==='error');
-    if(!(isFinite(n.no)&&n.no>0)) list.push({level:'error',text:'Номер — положительное число (можно 11.1).'});
+    if(!(isFinite(n.no)&&n.no>0)) list.push({level:'error',text:'Номер: положительное число (можно 11.1).'});
     else if(S.groups.some(x=>x.no===n.no&&x.id!==g.id)) list.push({level:'error',text:'Такой номер уже есть.'});
     g_msg.innerHTML=issuesHtml(list); g_go.disabled=list.length>0; return n;
   };
@@ -703,7 +703,7 @@ function renderInc(m){
   m.innerHTML=`<div class="layout"><div class="card side tree"><h3>Кого повышаем</h3>
     <div class="row" style="margin-bottom:6px"><button class="btn sm" onclick="incAll(true)">Все</button><button class="btn sm" onclick="incAll(false)">Никого</button></div>${tree}</div>
   <div><div class="card"><h3>Повышение расценок на коэффициент</h3>
-    <div class="muted" style="margin-bottom:12px">У сдельных и повремённых участков коэффициент умножает оклад, и расценки пересчитываются от него по формуле. У прейскурантов коэффициент умножает сами цены. В обоих случаях каждая расценка вырастет на тот же процент — с точностью до округления.</div>
+    <div class="muted" style="margin-bottom:12px">У сдельных и повремённых участков коэффициент умножает оклад, и расценки пересчитываются от него по формуле. У прейскурантов коэффициент умножает сами цены. В обоих случаях каждая расценка вырастет на тот же процент, с точностью до округления.</div>
     <div class="grid3" id="incf">
       <label class="f"><span>Способ</span><select id="i_mode"><option value="coef" ${st.mode==='coef'?'selected':''}>коэффициент (например 1,2)</option><option value="pct" ${st.mode==='pct'?'selected':''}>процент (например 20)</option></select></label>
       <label class="f"><span>${st.mode==='coef'?'Коэффициент':'Процент повышения'}</span><input type="text" id="i_val" value="${esc(st.value)}" inputmode="decimal"></label>
@@ -727,9 +727,9 @@ function incPreview(){
   if(!gs.length) list.push({level:'error',text:'Отметьте слева хотя бы один участок или группу.'});
   if(!isFinite(k)) list.push({level:'error',text:'Введите число. Дробную часть можно отделить запятой.'});
   else if(k<=0||k>3) list.push({level:'error',text:`Коэффициент ${nfa(k,4)} вне допустимого (от 0 до 3). ${st.mode==='coef'&&k>3?'Может быть, это процент? Переключите способ.':''}`});
-  else { if(k<1) list.push({level:'warn',text:`Коэффициент меньше 1 — это СНИЖЕНИЕ расценок на ${pct((k-1)*100)}.`});
+  else { if(k<1) list.push({level:'warn',text:`Коэффициент меньше 1, это СНИЖЕНИЕ расценок на ${pct((k-1)*100)}.`});
          if(k===1) list.push({level:'error',text:'Коэффициент 1 ничего не меняет.'});
-         if(k>1+S.settings.warnSalaryJump/100) list.push({level:'warn',text:`Повышение ${pct((k-1)*100)} — больше порога ${S.settings.warnSalaryJump}%.`}); }
+         if(k>1+S.settings.warnSalaryJump/100) list.push({level:'warn',text:`Повышение ${pct((k-1)*100)}, больше порога ${S.settings.warnSalaryJump}%.`}); }
   if(!/^\d{4}-\d\d-\d\d$/.test(st.date)) list.push({level:'error',text:'Укажите дату.'});
   else for(const g of gs){ if(st.date<groupLast(g).date) list.push({level:'error',text:`№${g.no}: дата раньше последнего изменения (${fd(groupLast(g).date)}).`});
     else if(st.date===groupLast(g).date) list.push({level:'warn',text:`№${g.no}: в этот день уже было изменение (${fd(st.date)}).`}); }
@@ -743,8 +743,8 @@ function incPreview(){
       let rs=[]; if(g.kind==='piece') for(const o of opsOf(g.id)){ const r0=rateOf(o,g), r1=rateOf(o,ng); if(r0) rs.push((r1/r0-1)*100); }
       return {g,nm,a,b,rs};
     });
-    tbl=`<table style="margin-top:6px"><thead><tr><th>Участок</th><th class="n">Оклад сейчас</th><th class="n">Станет</th><th class="n">Секунда / час</th><th class="n">Рост</th><th class="n">Расценок</th><th class="n">Рост расценок, мин…макс</th></tr></thead><tbody>${rows.map(r=>`<tr><td>№${r.g.no} ${esc(r.g.name)}</td>${r.g.kind==='tariff'?`<td class="n muted" colspan="3">прейскурант: все цены ×${nfa(k,4)}</td>`:`<td class="n">${money(r.g.monthly)}</td><td class="n"><b>${money(r.nm)}</b></td><td class="n">${nf(r.a,r.g.kind==='piece'?SD(r.g):0)} → <b>${nf(r.b,r.g.kind==='piece'?SD(r.g):0)}</b></td>`}<td class="n ${pcls(r.b/r.a-1)}">${pct((r.b/r.a-1)*100,2)}</td><td class="n">${r.rs.length||'—'}</td><td class="n">${r.rs.length?pct(Math.min(...r.rs))+' … '+pct(Math.max(...r.rs)):'—'}</td></tr>`).join('')}</tbody></table>
-    <div class="hint">Оклад округляется до рубля, секунда и расценка — до стольких знаков, сколько задано у участка (обычно 5 и 3). Разброс у мелких расценок — следствие округления до копейки.</div>`;
+    tbl=`<table style="margin-top:6px"><thead><tr><th>Участок</th><th class="n">Оклад сейчас</th><th class="n">Станет</th><th class="n">Секунда / час</th><th class="n">Рост</th><th class="n">Расценок</th><th class="n">Рост расценок, мин…макс</th></tr></thead><tbody>${rows.map(r=>`<tr><td>№${r.g.no} ${esc(r.g.name)}</td>${r.g.kind==='tariff'?`<td class="n muted" colspan="3">прейскурант: все цены ×${nfa(k,4)}</td>`:`<td class="n">${money(r.g.monthly)}</td><td class="n"><b>${money(r.nm)}</b></td><td class="n">${nf(r.a,r.g.kind==='piece'?SD(r.g):0)} → <b>${nf(r.b,r.g.kind==='piece'?SD(r.g):0)}</b></td>`}<td class="n ${pcls(r.b/r.a-1)}">${pct((r.b/r.a-1)*100,2)}</td><td class="n">${r.rs.length||'нет'}</td><td class="n">${r.rs.length?pct(Math.min(...r.rs))+' … '+pct(Math.max(...r.rs)):'нет'}</td></tr>`).join('')}</tbody></table>
+    <div class="hint">Оклад округляется до рубля, секунда и расценка: до стольких знаков, сколько задано у участка (обычно 5 и 3). Разброс у мелких расценок, следствие округления до копейки.</div>`;
   }
   const was=(document.getElementById('i_ok')||{}).checked;
   i_prev.innerHTML=issuesHtml(list)+tbl+(warns&&!errs?confirmBox('i_ok'):'')+`<div class="row" style="margin-top:12px"><button class="btn pri" id="i_go" ${errs||(warns&&!was)?'disabled':''}>Применить повышение${gs.length?` к ${gs.length} ${plural(gs.length,'участку','участкам','участкам')}`:''}</button></div>`;
@@ -759,7 +759,7 @@ function eventsTable(withUndo){
   if(!ev.length) return '<div class="empty">Пока ничего.</div>';
   return `<table><thead><tr><th>Дата</th><th>Что</th><th>Участки</th><th class="n">Коэф.</th><th class="n">Средний рост</th>${withUndo?'<th></th>':''}</tr></thead><tbody>${ev.map(e=>{
     const ps=Object.values(e.stats||{}).map(s=>(s.after/s.before-1)*100); const avg=ps.length?ps.reduce((a,b)=>a+b,0)/ps.length:null;
-    return `<tr><td>${fd(e.date)}</td><td>${esc(e.title)}</td><td>${e.groups.map(id=>G(id)?'№'+G(id).no:'').join(', ')}</td><td class="n">${e.coef?nfa(e.coef,4):'—'}</td><td class="n ${pcls(avg)}">${pct(avg)}</td>${withUndo?`<td>${e===last?`<button class="btn sm danger" onclick="undoEvent('${e.id}')">Отменить</button>`:''}</td>`:''}</tr>`;}).join('')}</tbody></table>`;
+    return `<tr><td>${fd(e.date)}</td><td>${esc(e.title)}</td><td>${e.groups.map(id=>G(id)?'№'+G(id).no:'').join(', ')}</td><td class="n">${e.coef?nfa(e.coef,4):'нет'}</td><td class="n ${pcls(avg)}">${pct(avg)}</td>${withUndo?`<td>${e===last?`<button class="btn sm danger" onclick="undoEvent('${e.id}')">Отменить</button>`:''}</td>`:''}</tr>`;}).join('')}</tbody></table>`;
 }
 
 /* ===================== вкладка «Аналитика» ===================== */
@@ -789,7 +789,7 @@ function renderAn(m){
     <div class="card stat"><span>Выбиваются из повышения участка</span><b class="${rows.reduce((a,r)=>a+r.odd,0)?'down':''}">${rows.reduce((a,r)=>a+r.odd,0)}</b></div></div>
     ${bars||'<div class="empty">Нет данных для сравнения с этой датой.</div>'}</div>
   <div class="card" style="margin-top:16px"><h3>По группам</h3><table><thead><tr><th>Группа</th><th class="n">Участков</th><th class="n">Средний рост ${LAST?'с прошлого повышения':'с '+fd(cd)}</th></tr></thead><tbody>${cats.map(x=>`<tr><td>${esc(x.c.name)}</td><td class="n">${x.n}</td><td class="n ${pcls(x.avg)}">${pct(x.avg)}</td></tr>`).join('')}</tbody></table></div>
-  <div class="card" style="margin-top:16px"><h3>По участкам</h3><div class="scroll-x"><table><thead><tr><th>Участок</th><th class="n">Было</th><th class="n">Сейчас</th><th class="n">Рост</th><th class="n">Последнее повышение</th><th class="n">Расценки: мин … медиана … макс</th><th class="n">Выбиваются</th></tr></thead><tbody>${rows.map(r=>{const d=r.g.kind==='piece'?SD(r.g):0; return `<tr class="click" onclick="ui.tab='rates';ui.group='${r.g.id}';render()"><td>№${r.g.no} ${esc(r.g.name)}</td>${r.g.kind==='tariff'?`<td class="n">${r.v0?'прейскурант <span class="muted">('+fd(r.v0d)+')</span>':'—'}</td><td class="n">прейскурант</td>`:`<td class="n">${r.v0?nf(r.v0,d)+' <span class="muted">('+fd(r.v0d)+')</span>':'—'}</td><td class="n">${nf(r.v1,d)} ${r.g.kind==='piece'?'₽/с':'₽/ч'}</td>`}<td class="n ${pcls(r.ch)}"><b>${pct(r.ch)}</b></td><td class="n">${r.gc?`<span class="${pcls(r.gc.pct)}">${pct(r.gc.pct)}</span> с ${fd(r.gc.to)}`:'—'}</td><td class="n">${r.rs.length?`${pct(r.rs[0])} … ${pct(r.med)} … ${pct(r.rs.at(-1))}`:'—'}</td><td class="n ${r.odd?'down':''}">${r.rs.length?r.odd:'—'}</td></tr>`;}).join('')}</tbody></table></div></div>
+  <div class="card" style="margin-top:16px"><h3>По участкам</h3><div class="scroll-x"><table><thead><tr><th>Участок</th><th class="n">Было</th><th class="n">Сейчас</th><th class="n">Рост</th><th class="n">Последнее повышение</th><th class="n">Расценки: мин … медиана … макс</th><th class="n">Выбиваются</th></tr></thead><tbody>${rows.map(r=>{const d=r.g.kind==='piece'?SD(r.g):0; return `<tr class="click" onclick="ui.tab='rates';ui.group='${r.g.id}';render()"><td>№${r.g.no} ${esc(r.g.name)}</td>${r.g.kind==='tariff'?`<td class="n">${r.v0?'прейскурант <span class="muted">('+fd(r.v0d)+')</span>':'нет'}</td><td class="n">прейскурант</td>`:`<td class="n">${r.v0?nf(r.v0,d)+' <span class="muted">('+fd(r.v0d)+')</span>':'нет'}</td><td class="n">${nf(r.v1,d)} ${r.g.kind==='piece'?'₽/с':'₽/ч'}</td>`}<td class="n ${pcls(r.ch)}"><b>${pct(r.ch)}</b></td><td class="n">${r.gc?`<span class="${pcls(r.gc.pct)}">${pct(r.gc.pct)}</span> с ${fd(r.gc.to)}`:'нет'}</td><td class="n">${r.rs.length?`${pct(r.rs[0])} … ${pct(r.med)} … ${pct(r.rs.at(-1))}`:'нет'}</td><td class="n ${r.odd?'down':''}">${r.rs.length?r.odd:'нет'}</td></tr>`;}).join('')}</tbody></table></div></div>
   <div class="card" style="margin-top:16px"><h3>История изменений</h3>${eventsTable(false)}</div>
   <div class="card" style="margin-top:16px"><h3>Цена секунды, цена часа и индекс прейскуранта по датам</h3><div class="scroll-x">${historyMatrix(dates)}</div></div>`;
 }
@@ -803,7 +803,7 @@ function renderChk(m){
   const e=ISS.filter(i=>i.level==='error'), w=ISS.filter(i=>i.level==='warn');
   const blk=(list,cls,title)=>list.length?`<div class="card" style="margin-top:16px"><h3>${title} · ${list.length}</h3><table><tbody>${list.map(i=>`<tr class="r-${cls}"><td style="width:38%">${esc(i.where)}</td><td>${esc(i.text)}</td><td style="width:90px">${i.cid?`<button class="btn sm" onclick="ui.tab='calc';render();dlgCalc('${i.cid}')">Открыть</button>`:i.gid?`<button class="btn sm" onclick="openIssue('${i.gid}','${i.oid||''}')">Открыть</button>`:`<button class="btn sm" onclick="go('set')">Открыть</button>`}</td></tr>`).join('')}</tbody></table></div>`:'';
   m.innerHTML=`<div class="card"><h3>Контроль данных</h3><div class="muted">Программа проверяет все оклады, время, штуки и калькуляции после каждого изменения.
-    <b style="color:var(--err)">Ошибки</b> — данные неверные, расценку по ним считать нельзя. <b style="color:var(--warn)">Предупреждения</b> — данные выглядят подозрительно: проверьте и, если всё верно, оставьте как есть.</div>
+    <b style="color:var(--err)">Ошибки</b>: данные неверные, расценку по ним считать нельзя. <b style="color:var(--warn)">Предупреждения</b>: данные выглядят подозрительно: проверьте и, если всё верно, оставьте как есть.</div>
     ${!ISS.length?'<div class="msg ok" style="margin-top:12px">Замечаний нет.</div>':''}</div>${blk(e,'err','Ошибки')}${blk(w,'warn','Предупреждения')}`;
 }
 function openIssue(gid,oid){ ui.tab='rates'; ui.group=gid; ui.q=''; render(); if(oid) dlgOp(oid); }
@@ -825,18 +825,18 @@ function renderSet(m){
     <label class="f"><span>Изменение времени больше, %</span><input type="text" id="s_t" value="${s.warnTimeJump}"></label>
     <label class="f"><span>Расценка отклонилась от участка больше, п.п.</span><input type="text" id="s_r" value="${s.warnRateDeviation}"></label></div>
     <div id="set_msg"></div><button class="btn pri" id="set_go">Сохранить параметры</button></div></div>
-  <div><div class="card"><h3>Группы участков</h3><div class="muted" style="margin-bottom:8px">Группа — набор участков, который повышают одним коэффициентом.</div>
+  <div><div class="card"><h3>Группы участков</h3><div class="muted" style="margin-bottom:8px">Группа: набор участков, который повышают одним коэффициентом.</div>
     <table><tbody>${S.categories.map(c=>{const n=S.groups.filter(g=>g.categoryId===c.id).length; return `<tr><td>${esc(c.name)}</td><td class="n">${n} ${plural(n,'участок','участка','участков')}</td><td style="width:170px"><button class="btn sm" onclick="renCat('${c.id}')">Переименовать</button> ${n?'':`<button class="btn sm danger" onclick="delCat('${c.id}')">✕</button>`}</td></tr>`;}).join('')}</tbody></table>
     <button class="btn sm" style="margin-top:10px" onclick="addCat()">+ Группа</button><div class="hint">Участок переносится в другую группу кнопкой «Участок…» на вкладке «Расценки».</div></div>
   <div class="card" style="margin-top:16px"><h3>Резервная копия и перенос</h3>
-    <div class="muted" style="margin-bottom:10px">Данные хранятся в этом браузере на этом компьютере. Сохраняйте копию после изменений — по ней же данные переносятся на другой компьютер.</div>
+    <div class="muted" style="margin-bottom:10px">Данные хранятся в этом браузере на этом компьютере. Сохраняйте копию после изменений: по ней же данные переносятся на другой компьютер.</div>
     <div class="row"><button class="btn pri" onclick="backup()">Сохранить копию (.json)</button><button class="btn" onclick="restore()">Загрузить копию</button><button class="btn" onclick="exportExcel()">Выгрузить в Excel</button><button class="btn" onclick="print()">Печать</button></div>
     <div class="hint">Последняя копия: ${S.meta&&S.meta.backup?new Date(S.meta.backup).toLocaleString('ru-RU'):'не сохранялась'}.</div>
     <div class="row" style="margin-top:14px"><button class="btn sm danger" onclick="resetAll()">Вернуть данные из исходного Excel</button></div></div></div></div>
   <div class="card" style="margin-top:16px"><h3>Журнал изменений</h3>${S.log.length?`<table><tbody>${S.log.slice(0,200).map(l=>`<tr><td style="width:150px;white-space:nowrap">${new Date(l.ts).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})}</td><td>${esc(l.text)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Изменений пока не было.</div>'}</div>`;
   const read=()=>({bonusPct:num(s_b.value),workDays:num(s_w.value),shiftHours:num(s_s.value),ndflPct:num(s_n.value),calcTax1:num(s_c1.value),calcTax2:num(s_c2.value),warnSalaryJump:num(s_j.value),warnTimeJump:num(s_t.value),warnRateDeviation:num(s_r.value)});
   const chk=()=>{ const n=read(), list=checkSettings(n);
-    for(const k of ['warnSalaryJump','warnTimeJump','warnRateDeviation']) if(!(n[k]>0)) list.push({level:'error',text:'Пороги контроля — положительные числа.'});
+    for(const k of ['warnSalaryJump','warnTimeJump','warnRateDeviation']) if(!(n[k]>0)) list.push({level:'error',text:'Пороги контроля: положительные числа.'});
     const changed=['bonusPct','workDays','shiftHours'].some(k=>n[k]!==s[k]);
     set_msg.innerHTML=issuesHtml(list.slice(0,3))+(changed&&!list.length?`<div class="msg warn">Изменение формулы сразу пересчитает ВСЕ цены секунды и расценки без записи в историю повышений. Для обычного повышения используйте вкладку «Повышение».</div>`:'');
     set_go.disabled=list.length>0; return n; };
@@ -853,10 +853,10 @@ function restore(){
   inp.onchange=()=>{ const f=inp.files[0]; if(!f) return; f.text().then(t=>{
     let d; try{ d=JSON.parse(t); }catch(e){ alert('Файл не читается: это не копия расценок.'); return; }
     const bad=!d||!Array.isArray(d.groups)||!Array.isArray(d.ops)||!d.settings||!Array.isArray(d.categories)||d.groups.some(g=>!Array.isArray(g.history))||d.ops.some(o=>!Array.isArray(o.history)||!d.groups.some(g=>g.id===o.groupId));
-    if(bad){ alert('Файл повреждён или это не копия расценок — загрузка отменена, текущие данные не тронуты.'); return; }
+    if(bad){ alert('Файл повреждён или это не копия расценок, загрузка отменена, текущие данные не тронуты.'); return; }
     if((d.shop||'')!==(SEED.shop||'') && !confirm(`Похоже, это копия из другой программы (${d.shop==='ceh2'?'цех 2':'цех 1'}), а открыта программа ${SEED.shop==='ceh2'?'цеха 2':'цеха 1'}. Всё равно загрузить?`)) return;
     if(!confirm(`Заменить текущие данные копией? В копии ${d.groups.length} участков, ${d.ops.length} операций${Array.isArray(d.calcs)?' и '+d.calcs.length+' калькуляций':''}.`)) return;
-    if(!Array.isArray(d.calcs)){ d.calcs=S.calcs||[]; alert('В копии нет калькуляций (она старее) — текущие калькуляции оставлены.'); }
+    if(!Array.isArray(d.calcs)){ d.calcs=S.calcs||[]; alert('В копии нет калькуляций (она старее): текущие калькуляции оставлены.'); }
     d.events=d.events||[]; d.log=d.log||[]; S=d; save('Загружена резервная копия'); ui.group=null; render(); toast('Копия загружена'); }); };
   inp.click();
 }
@@ -871,7 +871,7 @@ function exportExcel(){
   const sheet=(name,rows,widths)=>{ let n=name.replace(/[\\/?*[\]:]/g,' ').slice(0,31), i=2; while(used.has(n)) n=name.slice(0,28)+' '+i++; used.add(n);
     return `<Worksheet ss:Name="${x(n)}"><Table>${(widths||[]).map(w=>`<Column ss:Width="${w}"/>`).join('')}${rows.join('')}</Table></Worksheet>`; };
   const s=S.settings, sheets=[];
-  const sum=[row(['Сдельные расценки, цех 2 — сводка на '+fd(today())],'h'),row([]),row(['№','Участок','Группа','Оплата','Оклад с премией','Чистое время, ч','Секунда, ₽','Час, ₽','Действует с','Прошлое значение','С даты','Рост, %'],'th')];
+  const sum=[row(['Сдельные расценки, цех 2: сводка на '+fd(today())],'h'),row([]),row(['№','Участок','Группа','Оплата','Оклад с премией','Чистое время, ч','Секунда, ₽','Час, ₽','Действует с','Прошлое значение','С даты','Рост, %'],'th')];
   for(const g of S.groups.slice().sort((a,b)=>a.no-b.no)){ const c=calcGroup(g), gc=groupChange(g);
     if(g.kind==='tariff'){ sum.push(row([g.no,g.name,(S.categories.find(k=>k.id===g.categoryId)||{}).name,'прейскурант','','','','',fd(groupLast(g).date),gc?'индекс '+R(gc.a,4):'',gc?fd(gc.from):'',gc?R(gc.pct,2):''])); continue; }
     sum.push(row([g.no,g.name,(S.categories.find(k=>k.id===g.categoryId)||{}).name,g.kind==='piece'?'сдельная':'повремённая',g.monthly,g.kind==='piece'?g.netHours:'',g.kind==='piece'?c.sec:'',g.kind==='piece'?R(c.hour,4):c.hourCost,fd(groupLast(g).date),gc?gc.a:'',gc?fd(gc.from):'',gc?R(gc.pct,2):''])); }
@@ -957,14 +957,14 @@ function calcLinks(c){ let n=0,k=0; for(const l of c.lines) for(const w of l.wor
 function checkCalc(c, dupN){
   const out=[], E=t=>out.push({level:'error',text:t}), W=t=>out.push({level:'warn',text:t});
   if(!c.art&&!c.name) E('Нет ни артикула, ни наименования.'); else if(!c.art) W('Нет артикула.');
-  if(!(isFinite(c.itr)&&c.itr>0&&c.itr<10)) E('Коэффициент ИТР — положительное число (обычно 2,7).');
+  if(!(isFinite(c.itr)&&c.itr>0&&c.itr<10)) E('Коэффициент ИТР: положительное число (обычно 2,7).');
   if(!/^\d{4}-\d\d-\d\d$/.test(c.date||'')) E('Нет даты калькуляции.');
   if(!c.lines.length) E('Нет ни одной составной части.');
-  else if(!c.lines.some(l=>l.works.length)) W('В калькуляции нет ни одной работы — не заполнена?');   // покупная часть без работ — нормально, но не всё изделие
+  else if(!c.lines.some(l=>l.works.length)) W('В калькуляции нет ни одной работы: не заполнена?');   // покупная часть без работ — нормально, но не всё изделие
   for(const l of c.lines){
     const nm=`«${l.comp||'без названия'}»`;
     if(!(isFinite(l.qty)&&l.qty>0)) E(`${nm}: количество должно быть больше нуля.${l.qty==null&&c.src==='xls'?' В Excel ячейка пустая, поэтому эта часть не попала в итог.':''}`);
-    else if(l.qty>1000) W(`${nm}: количество ${nfa(l.qty)} — нет ли лишнего нуля?`);
+    else if(l.qty>1000) W(`${nm}: количество ${nfa(l.qty)}, нет ли лишнего нуля?`);
     for(const w of l.works){
       const wn=`${nm}, ${WT[w.k]||w.k}`;
       if(w.bad!=null){ E(`${wn}: в Excel вместо расценки «${w.bad}». Впишите расценку или привяжите работу.`); continue; }
@@ -974,10 +974,10 @@ function checkCalc(c, dupN){
         if(!li||li.missing) E(`${wn}: расценка, к которой привязана работа, удалена. Привяжите другую или впишите цифру.`);
         else if(li.rate==null) E(`${wn}: у привязанной позиции нет сдельной расценки.`); }
       else if(!(isFinite(w.r)&&w.r>0)) E(`${wn}: расценка должна быть положительным числом.`);
-      else if(w.r>100) W(`${wn}: расценка ${nf(w.r,3)} ₽ — нет ли ошибки в запятой?`);
+      else if(w.r>100) W(`${wn}: расценка ${nf(w.r,3)} ₽, нет ли ошибки в запятой?`);
     }
   }
-  if(c.xls!=null){ const t=calcThen(c); if(isFinite(t)&&Math.abs(t-c.xls)>0.0015) W(`В Excel итог ${nf(c.xls,3)}, а сумма работ ${nf(t,3)}: формула в Excel захватила не те ячейки. Программа считает все работы — проверьте и сохраните калькуляцию.`); }
+  if(c.xls!=null){ const t=calcThen(c); if(isFinite(t)&&Math.abs(t-c.xls)>0.0015) W(`В Excel итог ${nf(c.xls,3)}, а сумма работ ${nf(t,3)}: формула в Excel захватила не те ячейки. Программа считает все работы, проверьте и сохраните калькуляцию.`); }
   if(dupN>1) W(`Калькуляция для этого артикула есть ещё ${dupN-1} ${plural(dupN-1,'раз','раза','раз')}. Какая из них верная?`);
   return out;
 }
@@ -998,10 +998,10 @@ function renderCalc(m){
   const gr=all.filter(r=>r.ch!=null).map(r=>r.ch).sort((a,b)=>a-b), med=gr.length?gr[gr.length>>1]:null;
   const full=all.filter(r=>r.n&&r.k===r.n).length, works=all.reduce((a,r)=>a+r.n,0), linked=all.reduce((a,r)=>a+r.k,0);
   const s1=SH1.src==='live'?`Расценки цеха 1 берутся из программы цеха 1 в этом браузере${SH1.when?' (изменения от '+new Date(SH1.when).toLocaleDateString('ru-RU')+')':''}.`
-    :'Расценки цеха 1 — снимок на 01.06.2026. Чтобы они менялись вместе с программой цеха 1, откройте её в этом же браузере, затем обновите эту страницу.';
+    :'Расценки цеха 1: снимок на 01.06.2026. Чтобы они менялись вместе с программой цеха 1, откройте её в этом же браузере, затем обновите эту страницу.';
   m.innerHTML=`<div class="card"><div class="row"><h3 style="margin:0;flex:1">Калькуляции: из каких работ складывается изделие</h3>
       <button class="btn pri no-print" onclick="dlgCalc(null)">+ Калькуляция</button></div>
-    <div class="muted" style="margin:6px 0 14px">Работа, <span class="pill" style="background:var(--accent-soft);border-color:#c6d4f3">привязанная</span> к расценке, пересчитывается сама при любом повышении в цехе 2 или цехе 1. <span class="pill">Ручная</span> цифра остаётся такой, как записана, — её надо привязать или обновить. ${esc(s1)}</div>
+    <div class="muted" style="margin:6px 0 14px">Работа, <span class="pill" style="background:var(--accent-soft);border-color:#c6d4f3">привязанная</span> к расценке, пересчитывается сама при любом повышении в цехе 2 или цехе 1. <span class="pill">Ручная</span> цифра остаётся такой, как записана, её надо привязать или обновить. ${esc(s1)}</div>
     <div class="stats"><div class="card stat"><span>Калькуляций</span><b>${all.length}</b></div>
       <div class="card stat"><span>Работ привязано к расценкам</span><b>${linked} из ${works}</b></div>
       <div class="card stat"><span>Полностью привязаны</span><b>${full}</b></div>
@@ -1011,7 +1011,7 @@ function renderCalc(m){
       <span class="muted">${rows.length} из ${all.length}</span></div></div>
   <div class="card" style="padding:0;margin-top:16px"><div class="scroll-x"><table><thead><tr><th>Артикул</th><th>Наименование</th><th class="n">Дата</th><th class="n">По расценкам в калькуляции</th><th class="n">Сейчас</th><th class="n">Рост</th><th class="n">С премией</th><th class="n">С налогами и ИТР</th><th class="n">Привязано</th></tr></thead><tbody>
   ${rows.slice(0,st.lim).map(r=>{ const f=calcFull(r.now,r.c); return `<tr class="click ${r.l?'r-'+r.l:''}${r.c.status==='work'?' inwork':''}" onclick="dlgCalc('${r.c.id}')" title="${esc((ic[r.c.id]||[]).map(i=>i.text).join('\n'))}">
-    <td style="white-space:nowrap">${esc(r.c.art)||'<span class="muted">—</span>'}</td><td>${esc(r.c.name)}${r.c.src==='auto'?' <span class="pill">из расценок</span>':''}</td><td class="n">${fd(r.c.date)}${r.c.mod?`<div class="hint">${esc(r.c.mod.by)}</div>`:''}</td>
+    <td style="white-space:nowrap">${esc(r.c.art)||'<span class="muted">нет</span>'}</td><td>${esc(r.c.name)}${r.c.src==='auto'?' <span class="pill">из расценок</span>':''}</td><td class="n">${fd(r.c.date)}${r.c.mod?`<div class="hint">${esc(r.c.mod.by)}</div>`:''}</td>
     <td class="n">${nf(r.then,3)}</td><td class="n"><b>${nf(r.now,3)}</b></td><td class="n ${pcls(r.ch)}">${pct(r.ch)}</td><td class="n">${nf(f.bonus,3)}</td><td class="n">${nf(f.full,2)}</td>
     <td class="n ${r.k<r.n?'muted':''}">${r.k}/${r.n}</td></tr>`; }).join('')}</tbody></table>
   ${rows.length>st.lim?`<div class="empty"><button class="btn" onclick="ui.calc.lim+=300;render()">Показать ещё ${Math.min(300,rows.length-st.lim)}</button></div>`:''}
@@ -1051,12 +1051,12 @@ function dlgCalc(id){
       ${l.note?`<div class="hint">${esc(l.note)}</div>`:''}
       ${l.works.length?`<table style="margin-top:8px"><thead><tr><th>Вид работы</th><th class="n">Расценка, ₽</th><th class="n">×</th><th class="n">Сейчас</th><th class="n">В калькуляции</th><th>Откуда цена</th><th></th></tr></thead><tbody>${l.works.map((w,wi)=>{ const li2=w.link&&linkInfo(w.link);
         return `<tr><td><select data-l="${li}" data-w="${wi}" data-f="k" style="min-width:160px">${Object.entries(WT).map(([k,t])=>`<option value="${k}" ${k===w.k?'selected':''}>${esc(t)}</option>`).join('')}</select></td>
-        <td class="n">${w.link?`<b>${li2&&!li2.missing&&li2.rate!=null?nf(li2.rate,3):'—'}</b>`:`<input type="text" data-l="${li}" data-w="${wi}" data-f="r" value="${esc(w.bad!=null?w.bad:String(w.r??'').replace('.',','))}" style="width:80px;text-align:right" inputmode="decimal">`}</td>
+        <td class="n">${w.link?`<b>${li2&&!li2.missing&&li2.rate!=null?nf(li2.rate,3):'нет'}</b>`:`<input type="text" data-l="${li}" data-w="${wi}" data-f="r" value="${esc(w.bad!=null?w.bad:String(w.r??'').replace('.',','))}" style="width:80px;text-align:right" inputmode="decimal">`}</td>
         <td class="n"><input type="text" data-l="${li}" data-w="${wi}" data-f="n" value="${esc(String(w.n??1).replace('.',','))}" style="width:56px;text-align:right" inputmode="decimal" title="${esc(WTN[w.k]||'множитель')}"></td>
-        <td class="n" data-now="${li}:${wi}"></td><td class="n muted">${w.v!=null?nf(w.v,3):'—'}</td>
+        <td class="n" data-now="${li}:${wi}"></td><td class="n muted">${w.v!=null?nf(w.v,3):'нет'}</td>
         <td style="font-size:12px;max-width:260px">${w.link?(li2&&!li2.missing?`<span class="pill" style="background:var(--accent-soft);border-color:#c6d4f3">${esc(li2.label)}</span> ${esc(li2.text)}`:'<span class="down">расценка удалена</span>'):'<span class="pill">ручная</span>'}
           <div class="row" style="gap:4px;margin-top:3px"><button class="btn sm" data-act="link" data-l="${li}" data-w="${wi}">${w.link?'Другая':'Привязать'}</button>${w.link?`<button class="btn sm" data-act="unlink" data-l="${li}" data-w="${wi}">Отвязать</button>`:''}</div></td>
-        <td><button class="btn sm danger" data-act="delw" data-l="${li}" data-w="${wi}">✕</button></td></tr>`; }).join('')}</tbody></table>`:'<div class="hint">Работ нет — нажмите «+ работа».</div>'}</div>`).join('');
+        <td><button class="btn sm danger" data-act="delw" data-l="${li}" data-w="${wi}">✕</button></td></tr>`; }).join('')}</tbody></table>`:'<div class="hint">Работ нет: нажмите «+ работа».</div>'}</div>`).join('');
     openDlg(`<div class="dlg-h"><h3>${src?'Калькуляция '+esc(d.art||d.name):'Новая калькуляция'}${d.src==='auto'?' <span class="pill">собрана из расценок цеха 2</span>':''}</h3><button class="btn sm" onclick="closeDlg()">✕</button></div>
     <div class="dlg-b" id="cfm">${pickHtml}
       <div class="grid3"><label class="f"><span>Артикул</span><input type="text" id="c_art" value="${esc(d.art)}"></label>
@@ -1075,14 +1075,14 @@ function dlgCalc(id){
   };
   const drawPick=()=>{
     const list=candidates(pick.q);
-    document.getElementById('pk_l').innerHTML=list.length?`<table><tbody>${list.map((x,i)=>`<tr class="click" data-pick="${i}"><td style="white-space:nowrap">${x.shop==='2'?'цех 2':'цех 1'} · №${x.g.no}</td><td>${esc(opText(x.o))}<div class="hint">${esc(x.g.name)}</div></td><td class="n"><b>${x.rate!=null?nf(x.rate,3):'—'}</b></td></tr>`).join('')}</tbody></table>`:`<div class="hint">${pick.q.trim()?'Ничего не найдено.':'Начните вводить артикул.'}</div>`;
+    document.getElementById('pk_l').innerHTML=list.length?`<table><tbody>${list.map((x,i)=>`<tr class="click" data-pick="${i}"><td style="white-space:nowrap">${x.shop==='2'?'цех 2':'цех 1'} · №${x.g.no}</td><td>${esc(opText(x.o))}<div class="hint">${esc(x.g.name)}</div></td><td class="n"><b>${x.rate!=null?nf(x.rate,3):'нет'}</b></td></tr>`).join('')}</tbody></table>`:`<div class="hint">${pick.q.trim()?'Ничего не найдено.':'Начните вводить артикул.'}</div>`;
     document.querySelectorAll('#pk_l [data-pick]').forEach(tr=>tr.onclick=()=>{ const x=list[+tr.dataset.pick], l=d.lines[pick.li];
       if(pick.wi==null) l.works.push({k:guessK(x.shop,x.o,x.g),r:x.rate,n:1,v:null,link:{shop:x.shop,op:x.o.id}});
       else { const w=l.works[pick.wi]; w.link={shop:x.shop,op:x.o.id}; delete w.bad; }
       pick=null; draw(); });
   };
   const recheck=()=>{
-    for(const el of document.querySelectorAll('[data-now]')){ const [li,wi]=el.dataset.now.split(':').map(Number), w=d.lines[li].works[wi], v=workNow(w); el.innerHTML=isFinite(v)?nf(v,3):'—'; }
+    for(const el of document.querySelectorAll('[data-now]')){ const [li,wi]=el.dataset.now.split(':').map(Number), w=d.lines[li].works[wi], v=workNow(w); el.innerHTML=isFinite(v)?nf(v,3):'нет'; }
     const now=calcNow(d), then=calcThen(d), f=calcFull(now,d), ch=isFinite(now)&&then>0?(now/then-1)*100:null;
     document.getElementById('c_tot').innerHTML=`<div class="chain" style="margin:0"><div>По расценкам в калькуляции (${fd(d.date)})<b>${nf(then,3)} ₽</b></div><div class="arr">→</div>
       <div class="key">по расценкам сейчас<b>${nf(now,3)} ₽ ${ch!=null?`<small class="${pcls(ch)}">${pct(ch)}</small>`:''}</b></div><div class="arr">→</div>
