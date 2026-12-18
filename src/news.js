@@ -3,6 +3,11 @@
    Теперь при первом входе в новой версии открывается окно: каждое изменение показано парой «было / стало»
    с подвижной границей. Примеры в окне нарисованы, данных из программы в них нет: код публикуется открыто. */
 const NEWS = [
+  { v: 13, date: '2026-12-18', items: [
+    { t: 'Вкладка «Загрузки» и журнал',
+      d: 'Цены → «Загрузки»: обе загрузки в одном месте, а ниже журнал. В нём видно каждую загрузку: когда, кто, какие цены материалов изменились и в какие изделия записан состав. Строку журнала можно открыть. В списках материалов и изделий загруженное помечено «из 1С» и «техпроцесс». Короткое обучение с примерами покажет, где что лежит.',
+      ex: 'loads', only: 'side', act: { t: 'Открыть обучение', a: 'openGuide()' } },
+  ] },
   { v: 12, date: '2026-12-18', items: [
     { t: 'Состав изделия из техпроцесса',
       d: 'Цены → «Загрузить техпроцесс». Перетащите PDF, скан или фото: программа найдёт таблицу «Материалы основные», прочитает материалы и расход и предложит состав. Каждую строку видно рядом с вырезкой из скана: расход можно поправить, строку добавить или убрать, материал выбрать другой. Потом отметьте артикулы, куда записать, или заведите новое изделие. Файлы читаются на этом компьютере и никуда не отправляются.',
@@ -36,6 +41,10 @@ const NEWS = [
 ];
 
 const NEWS_EX = {
+  loads: old => old ? `<div class="nx-msg">Загруженные цены и составы нигде не собраны: неясно, что загрузилось и куда.</div>`
+    : `<table class="nx-t"><thead><tr><th>Журнал загрузок</th><th class="n">Изменилось</th></tr></thead><tbody>
+    <tr><td>Приход №0001</td><td class="n">2 цены</td></tr><tr><td>Техпроцесс 0000.А</td><td class="n">1 изделие</td></tr></tbody></table>
+    <div class="nx-keys"><span class="muted">Цены → Загрузки</span></div>`,
   tech: old => old ? `<div class="nx-msg">Открыть техпроцесс, найти каждый материал в справочнике, переписать расход в карточку изделия. И так для каждого артикула.</div>`
     : `<table class="nx-t"><thead><tr><th>Из техпроцесса</th><th class="n">Расход</th></tr></thead><tbody>
     <tr><td>Плёнка 200 мкм <span class="muted">· 2 слоя</span></td><td class="n">0,2410</td></tr><tr><td>Картон 2 мм <span class="muted">· 2 шт.</span></td><td class="n">0,1180</td></tr>
@@ -73,6 +82,12 @@ function newsSeen(){
   return s;
 }
 var NEWS_SEEN0 = newsSeen();
+// Обучение живёт в разделе «Цены» (там настоящие кнопки, которые оно подсвечивает); открываем раздел и просим его
+function openGuide(){
+  const d = document.getElementById('news'); if (d && d.open) { LS.set('ceny.newsSeen', String(APP_VERSION)); d.close(); }
+  // раздел мог ещё не загрузиться: ждём, пока он ответит
+  show('price', 'load'); let n = 0; const t = setInterval(() => { const a = api('price'); if (a && a.guide) { clearInterval(t); setTimeout(() => a.guide(), 200); } else if (++n > 100) clearInterval(t); }, 100);
+}
 function newsSince(v){ return NEWS.filter(n => n.v > v && n.v <= APP_VERSION).sort((a, b) => a.v - b.v); }
 function maybeNews(){ const l = newsSince(+LS.get('ceny.newsSeen') || NEWS_SEEN0); if (l.length) setTimeout(() => dlgNews(l), 500); }
 
@@ -93,7 +108,7 @@ function dlgNews(list){
   const draw = (i, first) => {
     cur = i; const it = items[i], m = it.only || mode;
     document.querySelectorAll('#nw_nav button').forEach((b, k) => { b.classList.toggle('on', k === i); b.setAttribute('aria-current', k === i ? 'step' : 'false'); });
-    document.getElementById('nw_st').innerHTML = `<h3>${esc(it.t)}</h3><p>${esc(it.d)}</p>
+    document.getElementById('nw_st').innerHTML = `<h3>${esc(it.t)}</h3><p>${esc(it.d)}</p>${it.act ? `<button type="button" class="btn pri" style="margin:0 0 12px" onclick="${it.act.a}">${esc(it.act.t)}</button>` : ''}
       ${it.only?'':`<div class="seg" role="radiogroup" aria-label="Как сравнивать">${[['side','Рядом'],['wipe','Шторкой']].map(([k,t])=>`<button type="button" role="radio" data-m="${k}" aria-checked="${m===k}">${t}</button>`).join('')}</div>`}
       <div class="cmp${m==='side'?' side':''}" id="cmp" style="--x:50%" role="group" aria-label="Сравнение: было и стало">
         <div class="cmp-p old" aria-label="Было"><span class="cmp-l">Было</span><div class="cmp-in">${NEWS_EX[it.ex](true)}</div></div>

@@ -45,6 +45,7 @@ window.__api={
   key:KEY, state:()=>S, go:t=>{ try{ go(t); }catch(e){} },
   inwork:k=>metaInWork(k), log:()=>S.log.slice(0,20),
   openZpt(){ go('prod'); dlgReview(); },
+  guide(){ go('load'); dlgGuide(); },
   filter(f){ ui.f=f; ui.lim=150; go('prod'); },
   stats(){ const e=ISS.filter(i=>i.level==='error'); let loss=0,low=0;
     for(const p of S.prods){ const m=margin(p); if(m==null) continue; if(m<0) loss++; else if(m<S.settings.minMargin) low++; }

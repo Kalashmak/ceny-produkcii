@@ -133,6 +133,115 @@ table.t1c td{vertical-align:top}table.t1c select{font-size:12.5px}tr.off1c td{op
 .tp-tg{display:flex;flex-direction:column;gap:4px;margin-top:8px;max-height:300px;overflow:auto}.tp-t{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;border:1px solid transparent;cursor:pointer}
 .tp-t.on{background:var(--accent-soft);border-color:var(--accent-soft)}.tp-t:hover{background:var(--row-hover)}
 @media (prefers-reduced-motion:reduce){.spin1{animation-duration:2.4s}}
+/* вкладка «Загрузки» */
+.ld-tile{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--soft);min-height:130px}
+.ld-tile b{font-size:15px}.ld-now{margin-top:12px;font-size:13px;color:var(--muted)}
+.ld-list{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.ld-e{border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--panel)}
+.ld-e summary{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 0;cursor:pointer;list-style:none}.ld-e summary::-webkit-details-marker{display:none}
+.ld-e summary::before{content:'›';color:var(--muted);transition:transform .16s var(--ease-out);display:inline-block}.ld-e[open] summary::before{transform:rotate(90deg)}
+.ld-e summary:focus-visible{outline:none;box-shadow:var(--focus);border-radius:6px}.ld-e[open]{padding-bottom:10px}.ld-when{margin-left:auto}
+.pill.src1{background:var(--ok-soft);border-color:var(--ok-soft);color:var(--ok);font-size:11.5px}.pill.src2{background:var(--accent-soft);border-color:var(--accent-soft);color:var(--accent);font-size:11.5px}
+/* обучение */
+.g-wrap{display:grid;grid-template-columns:220px 1fr;gap:20px}
+.g-nav{display:flex;flex-direction:column;gap:4px}.g-nav button{display:flex;gap:10px;align-items:center;text-align:left;border:1px solid transparent;background:none;border-radius:10px;padding:9px 10px;font:inherit;font-size:13.5px;color:var(--ink);cursor:pointer}
+.g-nav button span{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--soft);border:1px solid var(--line);font-size:12px;font-variant-numeric:tabular-nums}
+.g-nav button:hover{background:var(--row-hover)}.g-nav button.on{background:var(--accent-soft);border-color:var(--accent-soft)}.g-nav button.on span{background:var(--accent);border-color:var(--accent);color:#fff}
+.g-nav button:focus-visible{outline:none;box-shadow:var(--focus)}
+.g-d{margin:0 0 12px;max-width:62ch;line-height:1.55}
+.g-stage{position:relative;height:260px;max-width:560px;border:1px solid var(--line);border-radius:12px;background:var(--soft);overflow:hidden}
+.g-sc{position:absolute;inset:0;padding:16px;font-size:12.5px;color:var(--ink)}
+.g-cur{position:absolute;left:0;top:0;width:22px;height:22px;z-index:5;filter:drop-shadow(0 1px 1px rgba(21,32,51,.25))}
+.g-mut{color:var(--muted)}.g-pill{display:inline-block;padding:0 7px;border-radius:9px;font-size:11px;background:var(--ok-soft);color:var(--ok)}.g-pill.b{background:var(--accent-soft);color:var(--accent)}
+.g-btn{position:absolute;right:16px;bottom:16px;background:var(--accent);color:#fff;border-radius:8px;padding:7px 14px;font-weight:600}
+.g-rows{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.g-row{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 10px}.g-row span{margin-left:auto;font-variant-numeric:tabular-nums}
+.g-ck{flex:none;width:14px;height:14px;border:1.5px solid var(--field-line);border-radius:4px;position:relative;display:inline-block;text-decoration:none}
+.g-ck::after{content:'';position:absolute;inset:-1.5px;border-radius:4px;background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E") center/12px no-repeat}
+.g-new{color:var(--warn)}
+.g-file{position:absolute;left:0;top:0;z-index:4;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;box-shadow:0 4px 12px rgba(21,32,51,.12);font-weight:600}
+.g-file::before{content:'XLSX';font-size:9.5px;color:#fff;background:var(--ok);border-radius:3px;padding:1px 4px;margin-right:6px}.g-file.pdf::before{content:'PDF';background:var(--err)}
+.g-drop{border:2px dashed var(--field-line);border-radius:10px;height:48px;display:grid;place-items:center;color:var(--muted);background:var(--panel)}
+/* 1: вкладка */
+.g-tabs{display:flex;gap:2px;border-bottom:1px solid var(--line)}.g-tabs span{padding:7px 10px;color:var(--muted);border-bottom:2px solid transparent}
+.g-t3{animation:gTab 7s infinite}@keyframes gTab{0%,36%{color:var(--muted);border-color:transparent}38%,92%{color:var(--accent);border-color:var(--accent);font-weight:600}97%,100%{color:var(--muted);border-color:transparent}}
+.g-panel{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;animation:gA40 7s cubic-bezier(.23,1,.32,1) infinite both}
+.g-tile{display:flex;flex-direction:column;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;height:120px}.g-tile i{height:8px;border-radius:4px;background:var(--line);width:80%}
+.g-tile em{margin-top:auto;font-style:normal;background:var(--accent);color:#fff;border-radius:7px;padding:6px 10px;align-self:flex-start;font-weight:600}
+.s-tabs .g-cur{animation:gC1 7s infinite both}
+@keyframes gC1{0%{transform:translate(440px,220px);opacity:0}6%{opacity:1}30%{transform:translate(196px,22px)}34%{transform:translate(196px,22px) scale(.82)}38%{transform:translate(196px,22px) scale(1)}60%{transform:translate(196px,22px)}80%{transform:translate(120px,180px)}84%{transform:translate(120px,180px) scale(.82)}88%,92%{transform:translate(120px,180px) scale(1);opacity:1}97%,100%{opacity:0;transform:translate(120px,180px)}}
+/* 2: приход */
+.s-1c .g-file{animation:gF2 7s cubic-bezier(.77,0,.175,1) infinite both}
+@keyframes gF2{0%{transform:translate(380px,200px);opacity:0}6%{opacity:1;transform:translate(380px,200px)}26%{transform:translate(200px,28px);opacity:1}31%,100%{transform:translate(200px,28px) scale(.92);opacity:0}}
+.s-1c .g-drop{animation:gDrop 7s infinite}@keyframes gDrop{0%,20%,40%,100%{background:var(--panel);border-color:var(--field-line)}25%,34%{background:var(--accent-soft);border-color:var(--accent)}}
+.s-1c .g-cur{animation:gC2 7s infinite both}
+@keyframes gC2{0%{transform:translate(400px,222px);opacity:0}6%{opacity:1;transform:translate(400px,222px)}26%{transform:translate(220px,50px)}50%{transform:translate(220px,50px)}72%{transform:translate(470px,214px)}76%{transform:translate(470px,214px) scale(.82)}80%,92%{transform:translate(470px,214px) scale(1);opacity:1}97%,100%{opacity:0;transform:translate(470px,214px)}}
+.g-btn.p76{animation:gP76 7s infinite}@keyframes gP76{0%,75%,82%,100%{transform:none}77%{transform:scale(.97);background:var(--accent-hover)}}
+.g-btn.p84{animation:gP84 7s infinite}@keyframes gP84{0%,83%,90%,100%{transform:none}85%{transform:scale(.97);background:var(--accent-hover)}}
+/* 3 и 5: журнал */
+.g-entry{display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px}.g-entry .g-mut{margin-left:auto}
+.g-open{margin:0 8px;border:1px solid var(--line);border-top:0;border-radius:0 0 8px 8px;background:var(--panel);padding:6px 10px;display:flex;flex-direction:column;gap:4px}
+.g-open div,.g-list div,.g-cardm div{display:flex;gap:8px;align-items:center}.g-open span,.g-cardm span{margin-left:auto;font-variant-numeric:tabular-nums}.g-list span.g-mut{margin-left:auto}
+.g-list{margin-top:14px;display:flex;flex-direction:column;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.s-log .g-cur{animation:gC3 7s infinite both}
+@keyframes gC3{0%{transform:translate(420px,200px);opacity:0}6%{opacity:1;transform:translate(420px,200px)}22%{transform:translate(110px,18px)}26%{transform:translate(110px,18px) scale(.82)}30%{transform:translate(110px,18px) scale(1)}54%{transform:translate(110px,18px)}64%{transform:translate(130px,148px)}92%{opacity:1;transform:translate(130px,148px)}97%,100%{opacity:0;transform:translate(130px,148px)}}
+.g-cardm{margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:5px;box-shadow:0 6px 18px rgba(21,32,51,.1)}
+.s-card .g-cur{animation:gC5 7s infinite both}
+@keyframes gC5{0%{transform:translate(420px,200px);opacity:0}6%{opacity:1;transform:translate(420px,200px)}22%{transform:translate(110px,18px)}26%{transform:translate(110px,18px) scale(.82)}30%{transform:translate(110px,18px) scale(1)}46%{transform:translate(60px,56px)}50%{transform:translate(60px,56px) scale(.82)}54%,92%{transform:translate(60px,56px) scale(1);opacity:1}97%,100%{opacity:0;transform:translate(60px,56px)}}
+/* 4: техпроцесс */
+.s-tp .g-file{animation:gF2 7s cubic-bezier(.77,0,.175,1) infinite both}
+.s-tp .g-cur{animation:gC4 7s infinite both}
+@keyframes gC4{0%{transform:translate(400px,222px);opacity:0}6%{opacity:1;transform:translate(400px,222px)}26%{transform:translate(220px,50px)}44%{transform:translate(220px,50px)}54%{transform:translate(452px,58px)}57%{transform:translate(452px,58px) scale(.82)}60%{transform:translate(452px,58px) scale(1)}68%{transform:translate(24px,158px)}71%{transform:translate(24px,158px) scale(.82)}74%{transform:translate(24px,158px) scale(1)}82%{transform:translate(470px,214px)}85%{transform:translate(470px,214px) scale(.82)}88%,92%{transform:translate(470px,214px) scale(1);opacity:1}97%,100%{opacity:0;transform:translate(470px,214px)}}
+.g-read{display:flex;gap:10px;align-items:center;justify-content:center;height:48px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--muted);animation:gRead 7s infinite both}
+@keyframes gRead{0%,24%{opacity:0}28%,38%{opacity:1}42%,100%{opacity:0}}
+.s-tp .g-rows{margin-top:-48px}
+.g-scan{flex:none;width:70px;height:22px;border-radius:4px;background:repeating-linear-gradient(90deg,var(--line) 0 14px,transparent 14px 18px),var(--soft);border:1px solid var(--line)}
+.g-row u{text-decoration:none;border:1px solid var(--line);border-radius:10px;padding:1px 7px;font-size:11px;color:var(--muted);background:var(--soft)}
+.g-row u.on{animation:gChip 7s infinite}@keyframes gChip{0%,56%{background:var(--soft);color:var(--muted);border-color:var(--line)}58%,92%{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}97%,100%{background:var(--soft)}}
+.g-tg{display:flex;align-items:center;gap:8px;margin-top:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+/* 6: НДС */
+.g-seg{position:relative;display:inline-flex;margin:28px auto 0;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px}
+.g-seg span{position:relative;z-index:1;width:84px;text-align:center;padding:7px 0;font-weight:600}
+.g-seg i{position:absolute;left:3px;top:3px;bottom:3px;width:84px;border-radius:7px;background:var(--accent-soft);animation:gSeg 7s cubic-bezier(.77,0,.175,1) infinite}
+@keyframes gSeg{0%,40%{transform:none}46%,90%{transform:translateX(84px)}96%,100%{transform:none}}
+.g-seg .a{animation:gSa 7s infinite}.g-seg .b{animation:gSb 7s infinite}
+@keyframes gSa{0%,40%,96%,100%{color:var(--accent)}46%,90%{color:var(--muted)}}@keyframes gSb{0%,40%,96%,100%{color:var(--muted)}46%,90%{color:var(--accent)}}
+.g-calc{position:relative;height:40px;margin-top:40px;text-align:center;font-size:14px;font-variant-numeric:tabular-nums}.g-calc span{position:absolute;inset:0}
+.g-calc .a{animation:gCa 7s infinite}.g-calc .b{animation:gCb 7s infinite}
+@keyframes gCa{0%,40%,96%,100%{opacity:1}44%,92%{opacity:0}}@keyframes gCb{0%,42%,94%,100%{opacity:0}46%,90%{opacity:1}}
+.s-vat .g-cur{animation:gC6 7s infinite both}
+@keyframes gC6{0%{transform:translate(420px,210px);opacity:0}6%{opacity:1;transform:translate(420px,210px)}34%{transform:translate(318px,48px)}40%{transform:translate(318px,48px) scale(.82)}44%,90%{transform:translate(318px,48px) scale(1);opacity:1}97%,100%{opacity:0;transform:translate(318px,48px)}}
+/* подсветка в программе */
+.spot1{position:fixed;inset:0;z-index:1000}
+.spot1-h{position:fixed;border-radius:12px;box-shadow:0 0 0 9999px rgba(21,32,51,.55);pointer-events:none;animation:spIn .25s cubic-bezier(.23,1,.32,1)}
+.spot1-h::after{content:'';position:absolute;inset:-4px;border:2px solid var(--accent);border-radius:14px;animation:spPulse 1.6s cubic-bezier(.23,1,.32,1) infinite}
+@keyframes spIn{from{opacity:0}}@keyframes spPulse{0%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.06)}}
+.spot1-t{position:fixed;max-width:340px;background:var(--panel);border-radius:12px;padding:12px 14px;box-shadow:0 10px 30px rgba(21,32,51,.25);animation:spIn .25s cubic-bezier(.23,1,.32,1)}
+.spot1-t p{margin:0 0 10px;line-height:1.5}
+@media (max-width:760px){.g-wrap{grid-template-columns:1fr}.g-nav{flex-direction:row;overflow:auto}}
+@keyframes gA18{0%,18%{opacity:0;transform:translateY(6px)}22%,92%{opacity:1;transform:none}97%,100%{opacity:0;transform:none}}.a18{animation:gA18 7s cubic-bezier(.23,1,.32,1) infinite both}
+@keyframes gA26{0%,26%{opacity:0;transform:translateY(6px)}30%,92%{opacity:1;transform:none}97%,100%{opacity:0;transform:none}}.a26{animation:gA26 7s cubic-bezier(.23,1,.32,1) infinite both}
+@keyframes gA30{0%,30%{opacity:0;transform:translateY(6px)}34%,92%{opacity:1;transform:none}97%,100%{opacity:0;transform:none}}.a30{animation:gA30 7s cubic-bezier(.23,1,.32,1) infinite both}
+@keyframes gA34{0%,34%{opacity:0;transform:translateY(6px)}38%,92%{opacity:1;transform:none}97%,100%{opacity:0;transform:none}}.a34{animation:gA34 7s cubic-bezier(.23,1,.32,1) infinite both}
+@keyframes gA40{0%,40%{opacity:0;transform:translateY(6px)}44%,92%{opacity:1;transform:none}97%,100%{opacity:0;transform:none}}.a40{animation:gA40 7s cubic-bezier(.23,1,.32,1) infinite both}
+@keyframes gA46{0%,46%{opacity:0;transform:translateY(6px)}50%,92%{opacity:1;transform:none}97%,100%{opacity:0;transform:none}}.a46{animation:gA46 7s cubic-bezier(.23,1,.32,1) infinite both}
+@keyframes gA52{0%,52%{opacity:0;transform:translateY(6px)}56%,92%{opacity:1;transform:none}97%,100%{opacity:0;transform:none}}.a52{animation:gA52 7s cubic-bezier(.23,1,.32,1) infinite both}
+@keyframes gA58{0%,58%{opacity:0;transform:translateY(6px)}62%,92%{opacity:1;transform:none}97%,100%{opacity:0;transform:none}}.a58{animation:gA58 7s cubic-bezier(.23,1,.32,1) infinite both}
+@keyframes gA62{0%,62%{opacity:0;transform:translateY(6px)}66%,92%{opacity:1;transform:none}97%,100%{opacity:0;transform:none}}.a62{animation:gA62 7s cubic-bezier(.23,1,.32,1) infinite both}
+@keyframes gA66{0%,66%{opacity:0;transform:translateY(6px)}70%,92%{opacity:1;transform:none}97%,100%{opacity:0;transform:none}}.a66{animation:gA66 7s cubic-bezier(.23,1,.32,1) infinite both}
+@keyframes gA70{0%,70%{opacity:0;transform:translateY(6px)}74%,92%{opacity:1;transform:none}97%,100%{opacity:0;transform:none}}.a70{animation:gA70 7s cubic-bezier(.23,1,.32,1) infinite both}
+.g-ck.t18::after{animation:gA18 7s cubic-bezier(.23,1,.32,1) infinite both}
+.g-ck.t26::after{animation:gA26 7s cubic-bezier(.23,1,.32,1) infinite both}
+.g-ck.t30::after{animation:gA30 7s cubic-bezier(.23,1,.32,1) infinite both}
+.g-ck.t34::after{animation:gA34 7s cubic-bezier(.23,1,.32,1) infinite both}
+.g-ck.t40::after{animation:gA40 7s cubic-bezier(.23,1,.32,1) infinite both}
+.g-ck.t46::after{animation:gA46 7s cubic-bezier(.23,1,.32,1) infinite both}
+.g-ck.t52::after{animation:gA52 7s cubic-bezier(.23,1,.32,1) infinite both}
+.g-ck.t58::after{animation:gA58 7s cubic-bezier(.23,1,.32,1) infinite both}
+.g-ck.t62::after{animation:gA62 7s cubic-bezier(.23,1,.32,1) infinite both}
+.g-ck.t66::after{animation:gA66 7s cubic-bezier(.23,1,.32,1) infinite both}
+.g-ck.t70::after{animation:gA70 7s cubic-bezier(.23,1,.32,1) infinite both}
+@media (prefers-reduced-motion:reduce){.g-sc *,.g-sc *::after,.spot1-h,.spot1-h::after,.spot1-t{animation:none!important}.g-cur,.g-file,.g-read,.g-calc .a{display:none}.g-calc .b{opacity:1}.g-seg i{transform:translateX(84px)}.g-seg .b{color:var(--accent)}}
 </style>
 </head>
 <body>
@@ -172,6 +281,13 @@ function prep(){
   S.imp1c=S.imp1c||{}; S.imp1c.links=S.imp1c.links||{}; if(!S.imp1c.vat) S.imp1c.vat='net';
   // загрузка техпроцессов: какое название материала в техпроцессе каким материалом программы считается
   S.tech=S.tech||{}; S.tech.links=S.tech.links||{};
+  // журнал загрузок; у загрузок версий 11–12 журнала не было: восстанавливаем по истории цен и отметкам техпроцесса
+  if(!S.imports){ S.imports=[]; const by={};
+    for(const [c,m] of Object.entries(S.mats)) (m.hist||[]).forEach((h,k,a)=>{ if(!/^Приход 1С/.test(h.reason||'')) return; const prev=a[k-1];
+      const e=by[h.reason]=by[h.reason]||{id:'i0'+Object.keys(by).length,at:h.date,kind:'1c',title:h.reason.replace('Приход 1С ',''),mats:[],prods:[]};
+      e.mats.push({c,name:m.name,from:prev?prev.price:null,to:h.price,isNew:!prev}); });
+    const tp={}; for(const p of S.prods) if(p.tech){ const k=p.tech.src+'|'+p.tech.date; (tp[k]=tp[k]||{id:'i1'+Object.keys(tp).length,at:p.tech.date,kind:'tech',title:p.tech.src.replace(/^техпроцесс/,'Техпроцесс'),mats:[],prods:[]}).prods.push({id:p.id,art:p.art}); }
+    S.imports=[...Object.values(by),...Object.values(tp)].sort((a,b)=>a.at<b.at?1:-1); }
 }
 function save(text){
   metaStamp();   // кто последний менял каждую позицию
@@ -357,11 +473,11 @@ function issuesHtml(list){ return list.map(i=>`<div class="msg ${i.level==='erro
 function confirmBox(id){ return `<label class="row" style="margin-top:6px"><input type="checkbox" id="${id}"> Я проверил(а), данные верны</label>`; }
 
 /* ===================== каркас ===================== */
-const TABS=[['prod','Изделия'],['mat','Материалы'],['sim','Курс и зарплата'],['an','Аналитика'],['chk','Проверка'],['set','Настройки']];
+const TABS=[['prod','Изделия'],['mat','Материалы'],['load','Загрузки'],['sim','Курс и зарплата'],['an','Аналитика'],['chk','Проверка'],['set','Настройки']];
 function render(){
   ISS=allIssues();
   const ne=ISS.filter(i=>i.level==='error').length, nw=ISS.length-ne;
-  document.getElementById('tabs').innerHTML=TABS.map(([k,t])=>`<button class="${ui.tab===k?'on':''}" onclick="go('${k}')">${t}${k==='chk'?(ne?` <span class="badge err">${ne}</span>`:'')+(nw?` <span class="badge warn">${nw}</span>`:''):''}</button>`).join('');
+  document.getElementById('tabs').innerHTML=TABS.map(([k,t])=>`<button class="${ui.tab===k?'on':''}" data-tab="${k}" onclick="go('${k}')">${t}${k==='chk'?(ne?` <span class="badge err">${ne}</span>`:'')+(nw?` <span class="badge warn">${nw}</span>`:''):''}</button>`).join('');
   document.getElementById('rate').innerHTML=`Курс юаня <b>${nfa(S.settings.cny,4)} ₽</b>`;
   const b=document.getElementById('banner'), lb=S.meta&&S.meta.backup, ch=S.meta&&S.meta.changed;
   let h=''; const zs=reviewSummary();
@@ -369,7 +485,7 @@ function render(){
   if(ne) h+=`<div class="banner" style="background:var(--err-soft);color:var(--err);border-color:#f2c4c6"><b>${ne} ${plural(ne,'ошибка','ошибки','ошибок')} в данных.</b> По изделиям с ошибками цене верить нельзя. <button class="btn sm" onclick="go('chk')">Показать</button></div>`;
   if(ch&&(!lb||new Date(ch)>new Date(lb))&&(Date.now()-new Date(lb||S.meta.created||0))>7*864e5) h+=`<div class="banner">Данные хранятся только в этом браузере. Сохраните копию. <button class="btn sm" onclick="backup()">Сохранить копию</button></div>`;
   b.innerHTML=h;
-  ({prod:renderProd,mat:renderMat,sim:renderSim,an:renderAn,chk:renderChk,set:renderSet})[ui.tab](document.getElementById('main'));
+  ({prod:renderProd,mat:renderMat,load:renderLoad,sim:renderSim,an:renderAn,chk:renderChk,set:renderSet})[ui.tab](document.getElementById('main'));
 }
 function go(t){ ui.tab=t; render(); scrollTo(0,0); }
 const dlg=document.getElementById('dlg');
@@ -394,7 +510,7 @@ function renderProd(m){
   // «все группы» при заведённых группах — список разложен по группам, каждую можно свернуть
   const grouped=ui.pg==='all'&&S.pgroups.length>0;
   const rowHtml=r=>{ const p=r.p,c=r.c; return `<tr class="click ${r.l?'r-'+r.l:''}${p.status==='work'?' inwork':''}" onclick="dlgProd('${p.id}')" title="${esc((ip[p.id]||[]).map(i=>i.text).join('\n'))}">
-    <td class="no-print sel-c" onclick="event.stopPropagation()"><input type="checkbox" data-sel="${p.id}" ${ui.sel.has(p.id)?'checked':''}></td><td style="white-space:nowrap">${esc(p.art)}${(p.zptItems||[]).length?' <span class="pill" title="ЗПТ набрана из калькуляций">К</span>':''}</td><td>${esc(p.name)}${ui.pg==='all'&&!grouped&&grpOf(p)?` <span class="pill grp">${esc(PG(p.grp).name)}</span>`:''}${p.mod?`<div class="hint">изменил ${esc(p.mod.by)}, ${metaTime(p.mod.at)}</div>`:''}</td><td class="n">${nf(c.mat+c.other)}</td><td class="n">${nf(c.pack)}</td><td class="n">${nf(c.zpt)}</td><td class="n"><b>${nf(c.total)}</b></td>
+    <td class="no-print sel-c" onclick="event.stopPropagation()"><input type="checkbox" data-sel="${p.id}" ${ui.sel.has(p.id)?'checked':''}></td><td style="white-space:nowrap">${esc(p.art)}${(p.zptItems||[]).length?' <span class="pill" title="ЗПТ набрана из калькуляций">К</span>':''}</td><td>${esc(p.name)}${p.tech?` <span class="pill src2" title="Состав: ${esc(p.tech.src)}, ${fd(p.tech.date)}">техпроцесс</span>`:''}${ui.pg==='all'&&!grouped&&grpOf(p)?` <span class="pill grp">${esc(PG(p.grp).name)}</span>`:''}${p.mod?`<div class="hint">изменил ${esc(p.mod.by)}, ${metaTime(p.mod.at)}</div>`:''}</td><td class="n">${nf(c.mat+c.other)}</td><td class="n">${nf(c.pack)}</td><td class="n">${nf(c.zpt)}</td><td class="n"><b>${nf(c.total)}</b></td>
     <td class="n">${c.cny?nf(c.cny/c.total*100,0)+'%':'нет'}</td><td class="n">${nf(minPrice(p,c))}</td><td class="n">${nf(r.cp)}</td><td class="n"><b>${nf(p.price)}</b></td><td class="n">${nf(discPrice(p))}</td><td class="n ${r.mg!=null&&r.mg<S.settings.minMargin?'down':''}">${pct(r.mg,0)}</td></tr>`; };
   let body='', more=false;
   if(grouped){ let left=ui.lim; const filt=!!(q||fm||ui.f!=='all');
@@ -615,7 +731,7 @@ function renderMat(m){
     if(!list.length) return q||SECT0[s]?'':`<div class="card" style="padding:0;margin-top:16px">${head}<div class="empty">В разделе пока нет материалов.</div></div>`;
     return `<div class="card" style="padding:0;margin-top:16px">${head}<div class="scroll-x"><table><thead><tr><th>Материал</th><th>Ед.</th><th class="n">Цена поставщика</th><th class="n">× курс</th><th class="n">Множитель</th><th class="n">Добавка</th><th class="n">Цена, ₽/ед.</th><th class="n">Изменение</th><th class="n">Дата цены</th><th class="n">Изделий</th></tr></thead><tbody>
     ${list.map(([c,x])=>{ const h=x.hist&&x.hist.length?x.hist[x.hist.length-1]:null, now=matPrice(x), ch=h&&h.price?(now/h.price-1)*100:null, l=lvl(im[c]||[]);
-      return `<tr class="click ${l?'r-'+l:''}${x.status==='work'?' inwork':''}" onclick="dlgMat('${c}')" title="${esc((im[c]||[]).map(i=>i.text).join('\n'))}"><td>${esc(x.name)}${x.mod?`<div class="hint">изменил ${esc(x.mod.by)}, ${metaTime(x.mod.at)}</div>`:''}</td><td>${esc(x.unit)}</td><td class="n">${nfa(x.inp,4)} ${x.cur==='CNY'?'¥':'₽'}</td><td class="n">${x.cur==='CNY'?nfa(S.settings.cny,4):'нет'}</td>
+      return `<tr class="click ${l?'r-'+l:''}${x.status==='work'?' inwork':''}" onclick="dlgMat('${c}')" title="${esc((im[c]||[]).map(i=>i.text).join('\n'))}"><td>${esc(x.name)}${from1c(x)?` <span class="pill src1" title="${esc(x.hist[x.hist.length-1].reason)}">из 1С</span>`:''}${x.mod?`<div class="hint">изменил ${esc(x.mod.by)}, ${metaTime(x.mod.at)}</div>`:''}</td><td>${esc(x.unit)}</td><td class="n">${nfa(x.inp,4)} ${x.cur==='CNY'?'¥':'₽'}</td><td class="n">${x.cur==='CNY'?nfa(S.settings.cny,4):'нет'}</td>
       <td class="n">${x.k==null?'нет':nfa(x.k,5)}</td><td class="n">${x.add?nf(x.add):'нет'}</td><td class="n"><b>${nf(now,3)}</b></td><td class="n ${pcls(ch)}">${h?pct(ch):'нет'}</td><td class="n">${fd(x.date)}</td><td class="n">${use[c]?`<a href="#" class="lnk" onclick="event.stopPropagation();matProds('${c}');return false" title="Показать изделия с этим материалом">${use[c]}</a>`:'0'}</td></tr>`; }).join('')}</tbody></table></div></div>`; }).join('');
   m.innerHTML=`<div class="card"><div class="row"><h3 style="margin:0;flex:1">Справочник материалов</h3><button class="btn no-print" onclick="dlgImp1c()" title="Приходные ордера М-4 из 1С: цены материалов по последнему поступлению">Загрузить приход из 1С</button><button class="btn no-print" onclick="dlgSect(null)">+ Раздел</button><button class="btn pri no-print" onclick="dlgMat(null)">+ Материал</button></div>
     <div class="muted" style="margin:6px 0 12px">Цена в рублях за единицу = цена поставщика × (курс юаня для ¥) × множитель + добавка. Множитель взят из формул Excel (доставка, хранение, банк, расход, пересчёт листа в м²); у новых материалов его можно оставить пустым, тогда цена в рублях равна цене поставщика. Откройте материал, чтобы увидеть формулу, изменить цену и посмотреть, как она менялась. Цены в изделиях от этого сами не меняются: если цена материала изменится больше чем на ${S.settings.warnMatJump}% от цены, принятой в изделии, программа попросит пересмотреть цену.</div>
@@ -845,16 +961,18 @@ function dlgImp1c(){
   }
   i1go.onclick=()=>{
     // сколько изделий ждало пересмотра до загрузки: в итоге говорим только о добавленных этой загрузкой
-    const take=rows.filter(r=>r.on&&r.pick!=='skip'), upd=[], add=[], rv0=new Set(S.prods.filter(p=>prodReview(p).length).map(p=>p.id));
+    const take=rows.filter(r=>r.on&&r.pick!=='skip'), upd=[], add=[], lm=[], rv0=new Set(S.prods.filter(p=>prodReview(p).length).map(p=>p.id));
     for(const r of rows) if(r.pick==='skip') im.links[r.key]={skip:true,name:r.name};
     for(const r of take){ const date=r.date||today(), reason=`Приход 1С №${r.no} от ${fd(r.date)}`;
       if(r.pick==='new'){ const c='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,5), inp=R(per1c(r)/(r.f||1),4);
         const n={name:r.name,sect:r.sect,cur:'RUB',inp,k:null,add:0,unit:UNIT1C(r.unit)==='лист'?'лист':r.unit,round:false,date,hist:[]};
-        n.hist.push({date,inp,price:matPrice(n),reason}); S.mats[c]=n; im.links[r.key]={m:c,f:r.f||1,name:r.name}; add.push(n.name); continue; }
+        n.hist.push({date,inp,price:matPrice(n),reason}); S.mats[c]=n; im.links[r.key]={m:c,f:r.f||1,name:r.name}; add.push(n.name); lm.push({c,name:n.name,from:null,to:matPrice(n),isNew:true}); continue; }
       const m=M(r.pick), before=matPrice(m), inp=R(newInp(r),4); im.links[r.key]={m:r.pick,f:r.f||1,name:r.name};
       if(Math.abs(inp-m.inp)<1e-9){ if(date>(m.date||'')) m.date=date; continue; }
-      m.inp=inp; m.date=date; m.hist=m.hist||[]; m.hist.push({date,inp,price:matPrice(m),reason}); upd.push(`${m.name}: ${nf(before,3)} → ${nf(matPrice(m),3)} ₽`); }
+      m.inp=inp; m.date=date; m.hist=m.hist||[]; m.hist.push({date,inp,price:matPrice(m),reason}); upd.push(`${m.name}: ${nf(before,3)} → ${nf(matPrice(m),3)} ₽`); lm.push({c:r.pick,name:m.name,from:before,to:matPrice(m)}); }
     if(upd.length||add.length) S.events.push({id:'e'+Date.now().toString(36),date:today(),kind:'mat',title:`Цены из приходов 1С: ${upd.length} ${plural(upd.length,'материал','материала','материалов')} обновлено${add.length?`, ${add.length} добавлено`:''}`});
+    const docs=[...new Map(take.map(r=>[r.no+'|'+r.date,`№${r.no} от ${fd(r.date)}`])).values()];
+    if(take.length) logImport({kind:'1c',title:`${docs.length>1?'Приходы':'Приход'} ${docs.join(', ')}`,mats:lm,same:take.length-lm.length});
     save(`Загружены приходы 1С: обновлено ${upd.length}, добавлено ${add.length}${upd.length?'. '+upd.join('; '):''}`);
     render(); const zs=reviewSummary(), same=take.length-upd.length-add.length, more=S.prods.filter(p=>!rv0.has(p.id)&&prodReview(p).length).length;
     openDlg(`<div class="dlg-h"><h3>Цены загружены</h3><button class="btn sm" onclick="closeDlg()">✕</button></div><div class="dlg-b">
@@ -1142,6 +1260,7 @@ function dlgTech(){
       for(const it of p.items) p.fix[it.m]=matPrice(M(it.m)); const c=cost(p); p.price=c.total>0?R(calcPrice(p,c),2):null; if(p.price!=null) p.hist.push({date,price:p.price,reason:'Новое изделие из техпроцесса'});
       S.prods.push(p); ids.push(p.id); ch.push({p,c0:null,c1:c.total,nw:true}); }
     const nm=Object.keys(made).length;
+    logImport({kind:'tech',title:src.replace(/^техпроцесс/,'Техпроцесс'),file:queue[qi].name,mats:Object.values(made).map(c=>({c,name:S.mats[c].name,from:null,to:0,isNew:true})),prods:ch.map(x=>({id:x.p.id,art:x.p.art,c0:x.c0,c1:x.c1,isNew:!!x.nw}))});
     save(`Состав из ${src}: ${ch.map(x=>x.p.art).join(', ')}${nm?`; новых материалов ${nm}`:''}`);
     render();
     const more=qi+1<queue.length;
@@ -1155,6 +1274,113 @@ function dlgTech(){
     if(more) tp_nx.onclick=()=>{ qi++; readCur(); };
   }
   draw();
+}
+
+/* ===================== загрузки: журнал и обучение ===================== */
+// После версий 11–12 заказчица не нашла, где новые загрузки и попало ли загруженное в программу.
+// Поэтому у загрузок своя вкладка: обе кнопки, журнал (что, когда, кто и что именно поменялось)
+// и обучение с анимированными примерами. Пометки «из 1С» и «техпроцесс» стоят и в самих списках.
+const IMPK={'1c':'Приход 1С',tech:'Техпроцесс'};
+function logImport(e){ S.imports.unshift({id:'i'+Date.now().toString(36),at:new Date().toISOString(),by:CU().name,mats:[],prods:[],...e}); S.imports=S.imports.slice(0,300); }
+const from1c=m=>{ const h=m&&m.hist&&m.hist[m.hist.length-1]; return !!(h&&/^Приход 1С/.test(h.reason||'')); };
+const fdt=s=>{ if(!s) return ''; if(s.length<=10) return fd(s); const d=new Date(s); return d.toLocaleDateString('ru-RU')+', '+d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}); };
+
+function renderLoad(m){
+  const f=ui.lf||'all', list=S.imports.filter(e=>f==='all'||e.kind===f);
+  const n1c=Object.values(S.mats).filter(from1c).length, ntp=S.prods.filter(p=>p.tech).length;
+  const entry=e=>{ const nm=e.mats.length, np=e.prods.length, nn=e.mats.filter(x=>x.isNew).length+e.prods.filter(x=>x.isNew).length;
+    const sum=e.kind==='1c'?`${nm-e.mats.filter(x=>x.isNew).length} ${plural(nm,'цена обновлена','цены обновлено','цен обновлено')}${nn?`, новых материалов ${nn}`:''}${e.same?`, без изменений ${e.same}`:''}`
+      :`состав записан в ${np} ${plural(np,'изделие','изделия','изделий')}${e.mats.length?`, новых материалов ${e.mats.length}`:''}`;
+    const mr=e.mats.map(x=>{ const mm=M(x.c); return `<tr class="${mm?'click':''}" ${mm?`data-lm="${x.c}" tabindex="0"`:''}><td>${esc(x.name)}${x.isNew?' <span class="pill">новый</span>':''}${mm?'':' <span class="muted">(удалён)</span>'}</td><td class="n">${x.from!=null?nf(x.from,3):'нет'}</td><td class="n"><b>${x.to!=null?nf(x.to,3):'нет'}</b></td><td class="n ${x.from?pcls((x.to/x.from-1)*100):''}">${x.from&&x.to!=null?pct((x.to/x.from-1)*100):''}</td></tr>`; }).join('');
+    const pr=e.prods.map(x=>{ const p=G(x.id); return `<tr class="${p?'click':''}" ${p?`data-lp="${x.id}" tabindex="0"`:''}><td><b>${esc(x.art)}</b> ${esc(p?p.name:'')}${x.isNew?' <span class="pill">новое</span>':''}${p?'':' <span class="muted">(удалено)</span>'}</td><td class="n">${x.c0!=null?nf(x.c0):'нет'}</td><td class="n"><b>${x.c1!=null?nf(x.c1):'нет'}</b></td><td class="n ${x.c0?pcls((x.c1/x.c0-1)*100):''}">${x.c0&&x.c1!=null?pct((x.c1/x.c0-1)*100):''}</td></tr>`; }).join('');
+    return `<details class="ld-e"><summary><span class="pill ${e.kind==='1c'?'src1':'src2'}">${IMPK[e.kind]}</span><b>${esc(e.title)}</b><span class="muted">${esc(sum)}</span><span class="muted ld-when">${fdt(e.at)}${e.by?' · '+esc(e.by):''}</span></summary>
+      ${mr?`<table><thead><tr><th>Материал</th><th class="n">Было, ₽/ед.</th><th class="n">Стало</th><th class="n">Изм.</th></tr></thead><tbody>${mr}</tbody></table>`:''}
+      ${pr?`<table style="margin-top:6px"><thead><tr><th>Изделие</th><th class="n">Себестоимость была</th><th class="n">Стала</th><th class="n">Изм.</th></tr></thead><tbody>${pr}</tbody></table>`:''}
+      ${!mr&&!pr?'<div class="hint">Цены совпали с прежними, ничего не изменилось.</div>':''}
+      <div class="hint" style="margin-top:6px">Строку можно открыть: материал или карточка изделия.</div></details>`; };
+  m.innerHTML=`<div class="card"><div class="row"><h3 style="margin:0;flex:1">Загрузки</h3><button class="btn" id="ld_help">Как пользоваться</button></div>
+    <div class="muted" style="margin:6px 0 12px">Здесь загружаются цены материалов из 1С и составы изделий из техпроцессов. Всё загруженное записывается в журнал ниже.</div>
+    <div class="grid2" style="gap:12px">
+      <div class="ld-tile" id="ld_1c"><b>Приход из 1С</b><span class="muted">Цены материалов из приходных ордеров М-4 (.xlsx), можно несколько сразу.</span>
+        <div class="row" style="gap:10px;margin-top:auto"><button class="btn pri" onclick="dlgImp1c()">Загрузить приход</button>${vatSeg('ld_vat')}</div></div>
+      <div class="ld-tile" id="ld_tp"><b>Техпроцесс</b><span class="muted">Состав изделия из PDF, скана или фото таблицы «Материалы основные».</span>
+        <div class="row" style="margin-top:auto"><button class="btn pri" onclick="dlgTech()">Загрузить техпроцесс</button></div></div></div>
+    <div class="ld-now">Сейчас в программе: <b>${n1c}</b> ${plural(n1c,'материал','материала','материалов')} с ценой из 1С (в справочнике помечены «из 1С») · <b>${ntp}</b> ${plural(ntp,'изделие','изделия','изделий')} с составом из техпроцесса (в списке помечены «техпроцесс»)</div></div>
+  <div class="card" style="margin-top:16px" id="ld_log"><div class="row" style="gap:12px"><h3 style="margin:0;flex:1">Журнал загрузок</h3>
+    <div class="seg1" role="radiogroup" aria-label="Что показывать">${[['all','Всё'],['1c','Приходы 1С'],['tech','Техпроцессы']].map(([k,t])=>`<button type="button" role="radio" aria-checked="${f===k}" data-lf="${k}" class="${f===k?'on':''}">${t}</button>`).join('')}</div></div>
+    ${list.length?`<div class="ld-list">${list.map(entry).join('')}</div>`:`<div class="empty">${S.imports.length?'Таких загрузок ещё не было.':'Пока ничего не загружено. Загрузите приход или техпроцесс кнопками выше: здесь появится, что именно поменялось.'}</div>`}</div>`;
+  ld_help.onclick=()=>dlgGuide();
+  vatBind('ld_vat',()=>renderLoad(m));
+  m.querySelectorAll('[data-lf]').forEach(b=>b.onclick=()=>{ ui.lf=b.dataset.lf; renderLoad(m); });
+  const open=(el,fn)=>{ el.onclick=fn; el.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); fn(); } }; };
+  m.querySelectorAll('[data-lm]').forEach(tr=>open(tr,()=>dlgMat(tr.dataset.lm)));
+  m.querySelectorAll('[data-lp]').forEach(tr=>open(tr,()=>dlgProd(tr.dataset.lp)));
+}
+
+// ---- обучение ----
+// Сценки нарисованы: в коде, который публикуется открыто, данных из программы нет.
+const CUR1='<svg class="g-cur" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2l15 9.5-6.6 1.3 3.9 7.4-2.9 1.5-3.9-7.4L4.6 19z" fill="var(--ink)" stroke="var(--panel)" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+const GUIDE=[
+  { t:'Где всё находится', d:'Цены → вкладка «Загрузки». Там обе кнопки: приход из 1С и техпроцесс, а ниже журнал всего, что загружали.',
+    spot:{tab:'load',sel:'[data-tab="load"]',text:'Вкладка «Загрузки»: приходы 1С, техпроцессы и журнал загрузок.'},
+    scene:()=>`<div class="g-sc s-tabs"><div class="g-tabs"><span>Изделия</span><span>Материалы</span><span class="g-t3">Загрузки</span><span>Курс и зарплата</span><span>Настройки</span></div>
+      <div class="g-panel"><div class="g-tile"><b>Приход из 1С</b><i></i><em>Загрузить приход</em></div><div class="g-tile"><b>Техпроцесс</b><i></i><em>Загрузить техпроцесс</em></div></div>${CUR1}</div>` },
+  { t:'Цены из прихода 1С', d:'В 1С: поступление → Печать → Приходный ордер (М-4) → сохранить как Excel. Перетащите файлы в окно «Загрузить приход». Программа найдёт материалы и покажет было и стало; отмеченные строки запишутся по кнопке «Принять».',
+    spot:{tab:'load',sel:'#ld_1c',text:'Нажмите «Загрузить приход» и перетащите приходные ордера.'},
+    scene:()=>`<div class="g-sc s-1c"><div class="g-drop">Перетащите приходные ордера М-4</div><div class="g-file">М-4 № 0001.xlsx</div>
+      <div class="g-rows"><div class="g-row a40"><s class="g-ck t58"></s>Пакет 20*30<span>3,10 → <b>3,25 ₽</b></span></div><div class="g-row a46"><s class="g-ck t62"></s>Картон 2 мм<span>71,40 → <b>74,90 ₽</b></span></div><div class="g-row a52"><s class="g-ck"></s>Плёнка 200 мкм<span class="g-new">новый</span></div></div>
+      <div class="g-btn p76">Принять (2)</div>${CUR1}</div>` },
+  { t:'Проверить, что загрузилось', d:'Каждая загрузка попадает в «Журнал загрузок». Откройте запись: там каждый материал с ценой до и после. Нажмите на строку, чтобы открыть сам материал. В справочнике материалов такие цены помечены «из 1С».',
+    spot:{tab:'load',sel:'#ld_log',text:'Журнал загрузок: откройте запись, чтобы увидеть, что поменялось.'},
+    scene:()=>`<div class="g-sc s-log"><div class="g-entry"><span class="g-pill">Приход 1С</span><b>Приход №0001</b><span class="g-mut">2 цены обновлено</span></div>
+      <div class="g-open a30"><div>Пакет 20*30<span>3,10 → <b>3,25</b></span></div><div>Картон 2 мм<span>71,40 → <b>74,90</b></span></div></div>
+      <div class="g-list a66"><div>Пакет 20*30 <span class="g-pill">из 1С</span><span class="g-mut">3,25 ₽</span></div><div>Картон 2 мм <span class="g-pill">из 1С</span><span class="g-mut">74,90 ₽</span></div></div>${CUR1}</div>` },
+  { t:'Состав из техпроцесса', d:'«Загрузить техпроцесс» и перетащите PDF, скан или фото. Программа прочитает таблицу «Материалы основные». Сверьте каждую строку с вырезкой из скана, поправьте расход, отметьте артикул и нажмите «Записать».',
+    spot:{tab:'load',sel:'#ld_tp',text:'Нажмите «Загрузить техпроцесс» и перетащите PDF или фото.'},
+    scene:()=>`<div class="g-sc s-tp"><div class="g-file pdf">Техпроцесс 0000.pdf</div><div class="g-read"><span class="spin1"></span>Читаю строку 3 из 5</div>
+      <div class="g-rows"><div class="g-row a40"><i class="g-scan"></i>Плёнка 200 мкм<span><u>1 слой 0,12</u> <u class="on">2 слоя 0,24</u></span></div><div class="g-row a46"><i class="g-scan"></i>Картон 2 мм<span>0,118</span></div></div>
+      <div class="g-tg a52"><s class="g-ck t70"></s><b>0000.А</b> себестоимость 98,40 → <b>91,20 ₽</b></div><div class="g-btn p84">Записать в 1 изделие</div>${CUR1}</div>` },
+  { t:'Проверить состав изделия', d:'Запись о техпроцессе тоже появляется в журнале: какие изделия получили состав и как изменилась себестоимость. Нажмите на изделие: откроется его карточка с составом. В списке изделий такие помечены «техпроцесс». Цены изделий сами не меняются, их пересчитывают кнопкой после записи.',
+    spot:{tab:'load',sel:'#ld_log',text:'Записи «Техпроцесс» в журнале: нажмите на изделие, откроется его состав.'},
+    scene:()=>`<div class="g-sc s-card"><div class="g-entry"><span class="g-pill b">Техпроцесс</span><b>Техпроцесс 0000.А</b><span class="g-mut">1 изделие</span></div>
+      <div class="g-open a30"><div><b>0000.А</b> Папка<span>98,40 → <b>91,20</b></span></div></div>
+      <div class="g-cardm a58"><b>0000.А · Состав</b><div>Плёнка 200 мкм<span>0,24 м²</span></div><div>Картон 2 мм<span>0,118 м²</span></div><div>Коробка<span>1 на 40 шт.</span></div></div>${CUR1}</div>` },
+  { t:'С НДС или без', d:'Переключатель решает, какую цену записать в материал из прихода: сумму без НДС или всего с НДС, делённую на количество. Он есть на вкладке «Загрузки», в окне загрузки прихода и в Настройках.',
+    spot:{tab:'load',sel:'#ld_vat',text:'Какую цену брать из прихода: без НДС или с НДС.'},
+    scene:()=>`<div class="g-sc s-vat"><div class="g-seg"><span class="a">без НДС</span><span class="b">с НДС</span><i></i></div>
+      <div class="g-calc"><span class="a">10 000 ₽ без НДС ÷ 1 000 шт. = <b>10,00 ₽</b></span><span class="b">12 200 ₽ с НДС ÷ 1 000 шт. = <b>12,20 ₽</b></span></div>${CUR1}</div>` },
+];
+function dlgGuide(i0){
+  let i=i0||0;
+  const draw=()=>{ const g=GUIDE[i];
+    openDlg(`<div class="dlg-h"><h3>Как загружать цены и составы</h3><button class="btn sm" onclick="closeDlg()" aria-label="Закрыть">✕</button></div>
+      <div class="dlg-b g-wrap"><nav class="g-nav" aria-label="Шаги">${GUIDE.map((x,k)=>`<button type="button" data-g="${k}" class="${k===i?'on':''}" aria-current="${k===i?'step':'false'}"><span>${k+1}</span>${esc(x.t)}</button>`).join('')}</nav>
+        <div class="g-main"><div class="g-stage" aria-hidden="true">${g.scene()}</div><h3 style="margin:14px 0 4px">${esc(g.t)}</h3><p class="g-d">${esc(g.d)}</p>
+          <button class="btn" id="g_spot">Показать в программе</button></div></div>
+      <div class="dlg-f"><span class="muted" style="margin-right:auto">${i+1} из ${GUIDE.length}</span><button class="btn" id="g_p" ${i?'':'disabled'}>Назад</button><button class="btn pri" id="g_n">${i===GUIDE.length-1?'Понятно':'Дальше'}</button></div>`,true);
+    document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{ i=+b.dataset.g; draw(); });
+    g_p.onclick=()=>{ if(i){ i--; draw(); } }; g_n.onclick=()=>{ if(i<GUIDE.length-1){ i++; draw(); } else closeDlg(); };
+    g_spot.onclick=()=>{ closeDlg(); spot(GUIDE[i].spot,()=>dlgGuide(i)); };
+    g_n.focus(); };
+  draw();
+}
+// Подсветка настоящей кнопки: всё вокруг притемнено, у элемента пульсирующая рамка и подпись
+function spot(o,back){
+  go(o.tab); const el=document.querySelector(o.sel); if(!el){ toast('Этот элемент сейчас не виден'); return; }
+  el.scrollIntoView({block:'center'});
+  const ov=document.createElement('div'); ov.className='spot1'; ov.innerHTML=`<div class="spot1-h"></div><div class="spot1-t" role="dialog" aria-label="Подсказка"><p>${esc(o.text)}</p><div class="row" style="gap:8px;justify-content:flex-end"><button class="btn sm" id="sp_b">К обучению</button><button class="btn sm pri" id="sp_ok">Понятно</button></div></div>`;
+  document.body.appendChild(ov);
+  const place=()=>{ const r=el.getBoundingClientRect(), h=ov.firstChild, t=ov.lastChild, p=6;
+    Object.assign(h.style,{left:r.left-p+'px',top:r.top-p+'px',width:r.width+p*2+'px',height:r.height+p*2+'px'});
+    const below=r.bottom+12+t.offsetHeight<innerHeight; t.style.top=(below?r.bottom+14:Math.max(8,r.top-14-t.offsetHeight))+'px';
+    t.style.left=Math.min(innerWidth-t.offsetWidth-12,Math.max(12,r.left))+'px'; };
+  const close=()=>{ ov.remove(); removeEventListener('resize',place); removeEventListener('scroll',place,true); removeEventListener('keydown',key); };
+  const key=e=>{ if(e.key==='Escape') close(); };
+  addEventListener('resize',place); addEventListener('scroll',place,true); addEventListener('keydown',key);
+  place(); requestAnimationFrame(place);
+  ov.querySelector('#sp_ok').onclick=close; ov.querySelector('#sp_b').onclick=()=>{ close(); back&&back(); };
+  ov.onclick=e=>{ if(e.target===ov) close(); };
+  ov.querySelector('#sp_ok').focus();
 }
 
 // свой раздел справочника; разделы из Excel можно только переименовать
