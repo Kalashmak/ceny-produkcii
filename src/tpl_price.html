@@ -116,6 +116,10 @@ tr.sect td{background:var(--soft)}
 .card.rev{background:var(--soft)}.card.rev.over{background:var(--warn-soft);border-color:var(--warn)}
 .set-log{display:grid;gap:8px;max-height:320px;overflow:auto}.set-c{margin-top:4px;color:var(--ink)}
 @media (max-width:760px){.ma-st{grid-template-columns:1fr}}
+.drop1c{border:2px dashed var(--field-line);border-radius:12px;padding:22px 18px;text-align:center;cursor:pointer;background:var(--soft);transition:background .16s var(--ease-out),border-color .16s var(--ease-out)}
+.drop1c:hover,.drop1c.on{background:var(--accent-soft);border-color:var(--accent)}.drop1c .hint{margin-top:6px}
+table.t1c td{vertical-align:top}table.t1c select{font-size:12.5px}tr.off1c td{opacity:.55}
+.pill.ok1{background:var(--ok-soft);border-color:var(--ok-soft);color:var(--ok)}.pill.warn1{background:var(--warn-soft);border-color:var(--warn-soft);color:var(--warn)}
 </style>
 </head>
 <body>
@@ -151,6 +155,8 @@ function prep(){
   // Цены составляющих живут в артикуле: правка справочника или калькуляции себестоимость сама не меняет.
   // Артикулам из прошлых версий запоминаем цены, по которым они считались до обновления, — ничего не сдвигается.
   for(const p of S.prods) if(!p.fix){ p.fix={}; for(const it of p.items){ const m=M(it.m); if(m) p.fix[it.m]=matPrice(m); } }
+  // загрузка приходов из 1С: какая строка 1С каким материалом программы считается и как пересчитать единицу
+  S.imp1c=S.imp1c||{}; S.imp1c.links=S.imp1c.links||{}; if(!S.imp1c.vat) S.imp1c.vat='net';
 }
 function save(text){
   metaStamp();   // кто последний менял каждую позицию
@@ -596,7 +602,7 @@ function renderMat(m){
     ${list.map(([c,x])=>{ const h=x.hist&&x.hist.length?x.hist[x.hist.length-1]:null, now=matPrice(x), ch=h&&h.price?(now/h.price-1)*100:null, l=lvl(im[c]||[]);
       return `<tr class="click ${l?'r-'+l:''}${x.status==='work'?' inwork':''}" onclick="dlgMat('${c}')" title="${esc((im[c]||[]).map(i=>i.text).join('\n'))}"><td>${esc(x.name)}${x.mod?`<div class="hint">изменил ${esc(x.mod.by)}, ${metaTime(x.mod.at)}</div>`:''}</td><td>${esc(x.unit)}</td><td class="n">${nfa(x.inp,4)} ${x.cur==='CNY'?'¥':'₽'}</td><td class="n">${x.cur==='CNY'?nfa(S.settings.cny,4):'нет'}</td>
       <td class="n">${x.k==null?'нет':nfa(x.k,5)}</td><td class="n">${x.add?nf(x.add):'нет'}</td><td class="n"><b>${nf(now,3)}</b></td><td class="n ${pcls(ch)}">${h?pct(ch):'нет'}</td><td class="n">${fd(x.date)}</td><td class="n">${use[c]?`<a href="#" class="lnk" onclick="event.stopPropagation();matProds('${c}');return false" title="Показать изделия с этим материалом">${use[c]}</a>`:'0'}</td></tr>`; }).join('')}</tbody></table></div></div>`; }).join('');
-  m.innerHTML=`<div class="card"><div class="row"><h3 style="margin:0;flex:1">Справочник материалов</h3><button class="btn no-print" onclick="dlgSect(null)">+ Раздел</button><button class="btn pri no-print" onclick="dlgMat(null)">+ Материал</button></div>
+  m.innerHTML=`<div class="card"><div class="row"><h3 style="margin:0;flex:1">Справочник материалов</h3><button class="btn no-print" onclick="dlgImp1c()" title="Приходные ордера М-4 из 1С: цены материалов по последнему поступлению">Загрузить приход из 1С</button><button class="btn no-print" onclick="dlgSect(null)">+ Раздел</button><button class="btn pri no-print" onclick="dlgMat(null)">+ Материал</button></div>
     <div class="muted" style="margin:6px 0 12px">Цена в рублях за единицу = цена поставщика × (курс юаня для ¥) × множитель + добавка. Множитель взят из формул Excel (доставка, хранение, банк, расход, пересчёт листа в м²); у новых материалов его можно оставить пустым, тогда цена в рублях равна цене поставщика. Откройте материал, чтобы увидеть формулу, изменить цену и посмотреть, как она менялась. Цены в изделиях от этого сами не меняются: если цена материала изменится больше чем на ${S.settings.warnMatJump}% от цены, принятой в изделии, программа попросит пересмотреть цену.</div>
     <input type="text" id="mq" placeholder="Поиск материала" value="${esc(ui.mq||'')}" style="max-width:320px"></div>${groups}`;
   const mq=document.getElementById('mq'); mq.oninput=()=>{ ui.mq=mq.value; renderMat(m); const e=document.getElementById('mq'); e.focus(); e.setSelectionRange(e.value.length,e.value.length); };
@@ -665,6 +671,180 @@ function dlgMat(col,sect){
     else { const c='m'+Date.now().toString(36); n.hist=[{date,inp:n.inp,price:matPrice(n),reason:'Новый материал'}]; n.date=date; S.mats[c]=n; save(`Добавлен материал «${n.name}»`); }
     closeDlg(); render(); };
 }
+/* ===================== приход из 1С ===================== */
+// Заказчица переносила цены из приходных ордеров 1С руками, материал за материалом. Теперь ордера М-4
+// (в 1С: Поступление → Печать → Приходный ордер М-4 → сохранить в Excel) загружаются пачкой: программа
+// находит материал, считает цену за свою единицу и показывает было/стало. Пишет только то, что отмечено.
+// Цена берётся из последнего прихода, а не из справочника 1С: там она средняя.
+
+// xlsx — это zip с XML внутри. Распаковку умеет сам браузер (DecompressionStream), библиотека не нужна.
+async function unzipX(buf){
+  const u=new Uint8Array(buf), dv=new DataView(buf); let e=u.length-22;
+  while(e>=0&&dv.getUint32(e,true)!==0x06054b50) e--;
+  if(e<0) throw new Error('not-zip');
+  const n=dv.getUint16(e+10,true), files={}; let p=dv.getUint32(e+16,true);
+  for(let i=0;i<n;i++){
+    const meth=dv.getUint16(p+10,true), csz=dv.getUint32(p+20,true), nl=dv.getUint16(p+28,true), xl=dv.getUint16(p+30,true), cl=dv.getUint16(p+32,true), off=dv.getUint32(p+42,true);
+    files[new TextDecoder().decode(u.subarray(p+46,p+46+nl))]={meth,csz,off}; p+=46+nl+xl+cl; }
+  const get=async name=>{ const f=files[name]; if(!f) return null;
+    // длины имени и «лишнего» поля в локальном заголовке могут отличаться от центрального каталога
+    const st=f.off+30+dv.getUint16(f.off+26,true)+dv.getUint16(f.off+28,true), data=u.slice(st,st+f.csz);
+    if(f.meth===0) return new TextDecoder().decode(data);
+    return await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text(); };
+  return {names:Object.keys(files),get};
+}
+// Первый лист xlsx как массив строк; в строке — значения по номеру столбца (A=0)
+async function readXlsx(buf){
+  const z=await unzipX(buf), P=new DOMParser(), xml=s=>P.parseFromString(s,'application/xml'), T=(el,t)=>[...el.getElementsByTagNameNS('*',t)];
+  const ss=[], sst=await z.get('xl/sharedStrings.xml'); if(sst) for(const si of T(xml(sst),'si')) ss.push(T(si,'t').map(t=>t.textContent).join(''));
+  const sh=z.names.filter(n=>/^xl\/worksheets\/[^/]+\.xml$/i.test(n)).sort()[0]; if(!sh) throw new Error('no-sheet');
+  const colIdx=ref=>{ let c=0; for(const ch of ref.replace(/\d+$/,'')) c=c*26+ch.charCodeAt(0)-64; return c-1; };
+  const rows=[];
+  for(const r of T(xml(await z.get(sh)),'row')){ const row=rows[+r.getAttribute('r')-1]=[];
+    for(const c of T(r,'c')){ const t=c.getAttribute('t'), v=T(c,'v')[0]; let val=null;
+      if(t==='s') val=v?ss[+v.textContent]:null; else if(t==='inlineStr') val=T(c,'t').map(x=>x.textContent).join('');
+      else if(t==='str'||t==='e') val=v?v.textContent:null; else if(v) val=+v.textContent;
+      if(val!=null&&val!=='') row[colIdx(c.getAttribute('r'))]=val; } }
+  for(let i=0;i<rows.length;i++) rows[i]=rows[i]||[];
+  return rows;
+}
+const tx1c=v=>String(v??'').replace(/\s+/g,' ').trim();
+// дата из ячейки: «26.11.2026» или число дней Excel
+function date1c(v){ if(typeof v==='number'&&v>20000&&v<80000){ const d=new Date(Date.UTC(1899,11,30)+v*864e5); return d.toISOString().slice(0,10); }
+  const m=tx1c(v).match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/); return m?`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`:''; }
+// Приходный ордер М-4: столбцы пронумерованы строкой «1 2 3 … 12» под шапкой — по ней и читаем,
+// так не важно, в какие ячейки 1С разложила объединённую шапку.
+// 1 наименование, 2 номенклатурный номер, 4 единица, 5/6 количество по документу/принято, 7 цена, 8 сумма без НДС, 10 всего с НДС
+function parseM4(rows){
+  const all=rows.map(r=>r.map(tx1c).join(' ')).join('\n');
+  if(!/М-4|0315003|ПРИХОДНЫЙ ОРДЕР/i.test(all)) return null;
+  let no='', date='', sup='', hi=-1, col={};
+  rows.forEach((r,i)=>r.forEach((v,j)=>{ const t=tx1c(v);
+    if(!no&&/ПРИХОДНЫЙ ОРДЕР/i.test(t)){ const m=t.match(/№\s*(\S+)/); no=m?m[1]:tx1c(r.slice(j+1).find(x=>tx1c(x))); }
+    if(!date&&/^Дата состав/i.test(t)) for(let k=i+1;k<=i+3&&!date;k++) date=date1c((rows[k]||[])[j]);
+    if(!sup&&/^Поставщик/i.test(t)) for(let k=i+1;k<=i+3&&!sup;k++){ const s=tx1c((rows[k]||[])[j]); if(s&&!/^наимен/i.test(s)) sup=s; } }));
+  for(let i=0;i<rows.length&&hi<0;i++){ const c={}; rows[i].forEach((v,j)=>{ if(typeof v==='number'||/^\d+$/.test(tx1c(v))) c[+v]=c[+v]??j; });
+    if(c[1]!=null&&c[2]!=null&&c[6]!=null&&c[8]!=null&&c[1]<c[2]&&c[2]<c[6]){ hi=i; col=c; } }
+  if(hi<0) return null;
+  const n=v=>{ const x=num(typeof v==='string'?v.replace(/[\s ]/g,''):v); return isFinite(x)?x:0; }, lines=[];
+  for(let i=hi+1;i<rows.length;i++){ const r=rows[i], name=tx1c(r[col[1]]);
+    if(r.some(v=>/^Итого/i.test(tx1c(v)))) break; if(!name) continue;
+    const qty=n(r[col[6]])||n(r[col[5]]), net=n(r[col[8]]), gross=n(r[col[10]])||net;
+    lines.push({name,code:tx1c(r[col[2]]),unit:tx1c(r[col[4]]),qty,net,gross,price:n(r[col[7]])}); }
+  return {no,date,sup,lines};
+}
+// Похожесть названий: общие слова (по началу слова) и общие числа; размер в сантиметрах в 1С
+// («Пакет ПП 24,5*32,5») совпадает с миллиметрами в программе («245х325»).
+const STOP1C=new Set(['для','лист','листа','мкм','цвет','цветной','цветная','шт']);
+function tok1c(s){ s=String(s||'').toLowerCase().replace(/ё/g,'е').replace(/м[2²]/g,' ');
+  const nums=[...s.matchAll(/\d+(?:[.,]\d+)?/g)].map(m=>+m[0].replace(',','.')).filter(x=>x>0);
+  const words=s.replace(/\d+(?:[.,]\d+)?/g,' ').split(/[^a-zа-я]+/).filter(w=>w.length>=3&&!STOP1C.has(w));
+  return {nums:[...new Set(nums)],words:[...new Set(words)]}; }
+function sim1c(a,b){ const ww=(x,y)=>x.slice(0,5)===y.slice(0,5)||(x.length>=3&&y.length>=3&&(x.startsWith(y)||y.startsWith(x)));
+  const w=a.words.filter(x=>b.words.some(y=>ww(x,y))).length;
+  const n=a.nums.filter(x=>b.nums.some(y=>Math.abs(x-y)<1e-9||Math.abs(x*10-y)<1e-9||Math.abs(x-y*10)<1e-9)).length;
+  return {w,n,s:w+n*1.2}; }
+function guess1c(name){ const a=tok1c(name); let best=null;
+  for(const [c,m] of Object.entries(S.mats)){ const r=sim1c(a,tok1c(m.name)); if(!best||r.s>best.s) best={...r,c}; }
+  return best&&best.s>=2&&(best.w>=1||best.n>=2)?best:null; }
+const UNIT1C=u=>({'л':'лист','л.':'лист','лист':'лист','шт':'шт','шт.':'шт','кг':'кг','м2':'м²','м²':'м²','кв.м':'м²','м':'м','пог.м':'м','пог. м':'м','т':'т'})[norm(u)]||norm(u);
+// раздел для нового материала — по названию
+const sect1c=s=>/пакет|короб|стикер|этикет|скотч|гриппер|тубус/i.test(s)?'pack':/бумаг|фольг/i.test(s)?'paper':/пвх|пленк|плёнк|картон|поролон|кожзам|ппу/i.test(s)?'film':'parts';
+const key1c=l=>l.code?'k:'+l.code:'n:'+norm(l.name);
+
+function dlgImp1c(){
+  let rows=[];   // строки приходов: последняя по дате на каждый материал 1С
+  const im=S.imp1c;
+  const body=()=>`<div class="dlg-h"><h3>Цены материалов из приходов 1С</h3><button class="btn sm" onclick="closeDlg()">✕</button></div>
+  <div class="dlg-b" id="i1f">
+    <div class="drop1c" id="i1d" tabindex="0" role="button"><b>Перетащите сюда приходные ордера М-4</b> или нажмите, чтобы выбрать файлы<div class="hint">Можно сразу несколько. В 1С: Поступление (акт, накладная) → Печать → Приходный ордер (М-4) → Сохранить → «Лист Excel 2007 (.xlsx)».</div></div>
+    <input type="file" id="i1file" accept=".xlsx" multiple hidden>
+    <div id="i1r"></div></div>
+  <div class="dlg-f"><span id="i1sum" class="muted" style="margin-right:auto"></span><button class="btn" onclick="closeDlg()">Отмена</button><button class="btn pri" id="i1go" disabled>Принять</button></div>`;
+  openDlg(body(),true);
+  const drop=i1d, inp=i1file;
+  drop.onclick=()=>inp.click(); drop.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); inp.click(); } };
+  drop.ondragover=e=>{ e.preventDefault(); drop.classList.add('on'); }; drop.ondragleave=()=>drop.classList.remove('on');
+  drop.ondrop=e=>{ e.preventDefault(); drop.classList.remove('on'); load([...e.dataTransfer.files]); };
+  inp.onchange=()=>load([...inp.files]);
+  const errs=[];
+  async function load(files){
+    for(const f of files){
+      if(!/\.xlsx$/i.test(f.name)){ errs.push(`«${f.name}»: нужен файл .xlsx. ${/\.xls$/i.test(f.name)?'В 1С при сохранении выберите «Лист Excel 2007 (.xlsx)».':''}`); continue; }
+      let d=null; try{ d=parseM4(await readXlsx(await f.arrayBuffer())); }catch(e){ d=null; }
+      if(!d||!d.lines.length){ errs.push(`«${f.name}»: не похоже на приходный ордер М-4, в нём не нашлось строк с материалами.`); continue; }
+      for(const l of d.lines){ const r={...l,no:d.no,date:d.date,sup:d.sup,file:f.name,key:key1c(l)};
+        const was=rows.find(x=>x.key===r.key);
+        // один материал в нескольких приходах: берём последний по дате, остальные только считаем
+        if(!was) rows.push({...r,n:1}); else if(was.no===r.no&&was.date===r.date) continue; else { const n=was.n+1; if((r.date||'')>=(was.date||'')) Object.assign(was,r); was.n=n; } } }
+    for(const r of rows) if(!r.ready) prepRow(r);
+    draw();
+  }
+  function prepRow(r){ r.ready=true; const ln=im.links[r.key];
+    if(ln&&ln.skip){ r.pick='skip'; r.how='mem'; r.on=false; return; }
+    if(ln&&M(ln.m)){ r.pick=ln.m; r.f=ln.f||1; r.how='mem'; }
+    else { const g=guess1c(r.name); if(g){ r.pick=g.c; r.how='guess'; } else { r.pick='new'; r.how='new'; } fGuess(r); }
+    r.sect=sect1c(r.name); r.on=r.how==='mem'||(r.how==='guess'&&ok1c(r)); }
+  // цена в 1С за тонну, а в программе за килограмм (или наоборот): предлагаем пересчёт единицы
+  const fGuess=r=>{ r.f=1; const m=M(r.pick); if(!m) return; const old=m.inp*(m.cur==='CNY'?S.settings.cny:1), v=per1c(r);
+    if(old>0&&v>0){ const q=v/old; if(q>300&&q<3000) r.f=1000; else if(q<1/300&&q>1/3000) r.f=0.001; } };
+  const per1c=r=>r.qty>0?(im.vat==='gross'?r.gross:r.net)/r.qty:0;
+  // новая цена поставщика в единицах и валюте материала программы
+  const newInp=r=>{ const m=M(r.pick), v=per1c(r)/(r.f||1); return m&&m.cur==='CNY'?v/S.settings.cny:v; };
+  const ok1c=r=>{ if(r.pick==='new'||r.pick==='skip') return true; const m=M(r.pick); if(!m||m.cur==='CNY') return false; const q=newInp(r)/m.inp; return m.inp>0&&q>0.5&&q<2&&(r.f===1)&&UNIT1C(r.unit)===UNIT1C(m.unit); };
+  function draw(){
+    const opts=sectOrder().map(s=>{ const l=Object.entries(S.mats).filter(([c,x])=>x.sect===s).sort((a,b)=>a[1].name.localeCompare(b[1].name,'ru'));
+      return l.length?`<optgroup label="${esc(SECT[s])}">${l.map(([c,x])=>`<option value="${c}">${esc(x.name)} (${esc(x.unit)})</option>`).join('')}</optgroup>`:''; }).join('');
+    const tag={mem:'<span class="pill ok1">запомнено</span>',guess:'<span class="pill">похоже</span>',new:'<span class="pill warn1">нет в программе</span>',hand:'<span class="pill">выбрано</span>'};
+    const tr=(r,i)=>{ const m=M(r.pick), nv=m?newInp(r):per1c(r), ch=m&&m.inp>0?(nv/m.inp-1)*100:null, cur=m&&m.cur==='CNY'?'¥':'₽', warn=[];
+      if(m&&UNIT1C(r.unit)!==UNIT1C(m.unit)&&r.f===1) warn.push(`в 1С «${r.unit}», в программе «${m.unit}»`);
+      if(r.f!==1) warn.push(r.f===1000?'цена в 1С похоже за тонну: делим на 1000':r.f===0.001?'цена в 1С похоже за грамм: умножаем на 1000':'');
+      if(m&&m.cur==='CNY') warn.push(`материал считается в юанях: рубли переведём по курсу ${nfa(S.settings.cny,4)}`);
+      if(ch!=null&&Math.abs(ch)>S.settings.warnMatJump) warn.push(`цена меняется на ${pct(ch)}`);
+      return `<tr class="${r.on?'':'off1c'}"><td><input type="checkbox" data-on="${i}" ${r.on?'checked':''} ${r.pick==='skip'?'disabled':''} aria-label="Принять"></td>
+      <td><b>${esc(r.name)}</b><div class="hint">${r.code?'код '+esc(r.code)+' · ':''}приход №${esc(r.no)} от ${fd(r.date)}${r.n>1?` · последний из ${r.n}`:''} · ${nfa(r.qty,3)} ${esc(r.unit)}</div></td>
+      <td>${tag[r.how]||''}<select data-pick="${i}" style="margin-top:4px;width:100%"><option value="skip" ${r.pick==='skip'?'selected':''}>Не загружать никогда</option><option value="new" ${r.pick==='new'?'selected':''}>Новый материал</option>${opts.replace(`value="${r.pick}"`,`value="${r.pick}" selected`)}</select>
+        ${r.pick==='new'?`<select data-sect="${i}" style="margin-top:4px;width:100%">${sectOrder().map(k=>`<option value="${k}" ${k===r.sect?'selected':''}>в раздел «${esc(SECT[k])}»</option>`).join('')}</select>`:''}</td>
+      <td class="n">${r.pick==='skip'?'':`<input type="text" data-f="${i}" value="${String(r.f).replace('.',',')}" inputmode="decimal" style="width:70px" title="Во сколько раз единица 1С больше единицы программы: тонна → кг = 1000">`}</td>
+      <td class="n">${m?nfa(m.inp,4)+' '+cur:'нет'}</td><td class="n"><b>${r.pick==='skip'?'':nfa(R(nv,4),4)+' '+cur}</b></td><td class="n ${pcls(ch)}">${ch==null?'':pct(ch)}</td></tr>
+      ${warn.filter(Boolean).length&&r.pick!=='skip'?`<tr class="${r.on?'':'off1c'}"><td></td><td colspan="6"><div class="msg warn" style="margin:0">Проверьте: ${esc(warn.filter(Boolean).join('; '))}.</div></td></tr>`:''}`; };
+    const on=rows.filter(r=>r.on&&r.pick!=='skip');
+    i1r.innerHTML=(errs.length?`<div class="msg err" style="margin-top:10px">${errs.map(esc).join('<br>')}</div>`:'')+(rows.length?`
+      <div class="row" style="margin:12px 0 6px;gap:12px;align-items:center"><label class="f" style="margin:0;max-width:320px"><span>Какую цену брать</span><select id="i1vat"><option value="net" ${im.vat==='net'?'selected':''}>без НДС (сумма без НДС ÷ количество)</option><option value="gross" ${im.vat==='gross'?'selected':''}>с НДС (всего с НДС ÷ количество)</option></select></label>
+        <div class="hint" style="flex:1">НДС к цене изделия добавляется в конце, поэтому себестоимость обычно считают без НДС. У поставщиков без НДС обе цены одинаковы.</div></div>
+      <div class="scroll-x"><table class="t1c"><thead><tr><th></th><th>В приходе 1С</th><th>Материал в программе</th><th class="n" title="Во сколько раз единица 1С больше единицы программы">Ед. 1С ÷</th><th class="n">Было</th><th class="n">Станет</th><th class="n">Изм.</th></tr></thead><tbody>${rows.map(tr).join('')}</tbody></table></div>
+      <div class="hint" style="margin-top:8px">Отмеченные строки обновят цену поставщика у материала, а новые материалы появятся в справочнике. Выбор запоминается: в следующий раз эти строки сопоставятся сами. Цены в изделиях сами не меняются, изделия, где материал подорожал больше порога, программа предложит пересмотреть.</div>`:'');
+    i1go.disabled=!on.length; i1go.textContent=on.length?`Принять (${on.length})`:'Принять';
+    const c={mem:0,guess:0,new:0,hand:0}; rows.forEach(r=>{ if(r.pick!=='skip') c[r.how]++; });
+    i1sum.textContent=rows.length?`Строк: ${rows.length}. Запомнено ${c.mem}, похожих ${c.guess+c.hand}, новых ${c.new}.`:'';
+    const sel=document.getElementById('i1vat'); if(sel) sel.onchange=()=>{ im.vat=sel.value; for(const r of rows) if(r.how==='guess') r.on=ok1c(r); draw(); };
+    i1r.querySelectorAll('[data-on]').forEach(e=>e.onchange=()=>{ rows[+e.dataset.on].on=e.checked; draw(); });
+    i1r.querySelectorAll('[data-pick]').forEach(e=>e.onchange=()=>{ const r=rows[+e.dataset.pick]; r.pick=e.value; r.how=e.value==='new'?'new':'hand'; fGuess(r); r.on=e.value!=='skip'; draw(); });
+    i1r.querySelectorAll('[data-sect]').forEach(e=>e.onchange=()=>{ rows[+e.dataset.sect].sect=e.value; });
+    i1r.querySelectorAll('[data-f]').forEach(e=>e.onchange=()=>{ const v=num(e.value); rows[+e.dataset.f].f=v>0?v:1; draw(); });
+  }
+  i1go.onclick=()=>{
+    // сколько изделий ждало пересмотра до загрузки: в итоге говорим только о добавленных этой загрузкой
+    const take=rows.filter(r=>r.on&&r.pick!=='skip'), upd=[], add=[], rv0=new Set(S.prods.filter(p=>prodReview(p).length).map(p=>p.id));
+    for(const r of rows) if(r.pick==='skip') im.links[r.key]={skip:true,name:r.name};
+    for(const r of take){ const date=r.date||today(), reason=`Приход 1С №${r.no} от ${fd(r.date)}`;
+      if(r.pick==='new'){ const c='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,5), inp=R(per1c(r)/(r.f||1),4);
+        const n={name:r.name,sect:r.sect,cur:'RUB',inp,k:null,add:0,unit:UNIT1C(r.unit)==='лист'?'лист':r.unit,round:false,date,hist:[]};
+        n.hist.push({date,inp,price:matPrice(n),reason}); S.mats[c]=n; im.links[r.key]={m:c,f:r.f||1,name:r.name}; add.push(n.name); continue; }
+      const m=M(r.pick), before=matPrice(m), inp=R(newInp(r),4); im.links[r.key]={m:r.pick,f:r.f||1,name:r.name};
+      if(Math.abs(inp-m.inp)<1e-9){ if(date>(m.date||'')) m.date=date; continue; }
+      m.inp=inp; m.date=date; m.hist=m.hist||[]; m.hist.push({date,inp,price:matPrice(m),reason}); upd.push(`${m.name}: ${nf(before,3)} → ${nf(matPrice(m),3)} ₽`); }
+    if(upd.length||add.length) S.events.push({id:'e'+Date.now().toString(36),date:today(),kind:'mat',title:`Цены из приходов 1С: ${upd.length} ${plural(upd.length,'материал','материала','материалов')} обновлено${add.length?`, ${add.length} добавлено`:''}`});
+    save(`Загружены приходы 1С: обновлено ${upd.length}, добавлено ${add.length}${upd.length?'. '+upd.join('; '):''}`);
+    render(); const zs=reviewSummary(), same=take.length-upd.length-add.length, more=S.prods.filter(p=>!rv0.has(p.id)&&prodReview(p).length).length;
+    openDlg(`<div class="dlg-h"><h3>Цены загружены</h3><button class="btn sm" onclick="closeDlg()">✕</button></div><div class="dlg-b">
+      <div class="msg ok">Обновлено цен: <b>${upd.length}</b>${add.length?`, новых материалов: <b>${add.length}</b>`:''}${same?`, без изменений: ${same}`:''}.</div>
+      ${more?`<div class="msg warn">Из-за новых цен пересмотреть цену нужно ещё у <b>${more}</b> ${plural(more,'изделия','изделий','изделий')}: материал изменился больше чем на ${S.settings.warnMatJump}%. Цены в изделиях пока прежние.</div>`:`<div class="hint">Ни у одного изделия материал не изменился больше чем на ${S.settings.warnMatJump}%, пересматривать цены из-за этой загрузки не нужно.</div>`}
+      ${add.length?`<div class="hint">Новые материалы: ${esc(add.join('; '))}. Их можно добавить в состав изделий в карточке изделия.</div>`:''}</div>
+      <div class="dlg-f"><button class="btn" onclick="closeDlg()">Готово</button>${zs.n?`<button class="btn ${more?'pri':''}" onclick="closeDlg();dlgReview()">Пересмотреть цены (${zs.n})</button>`:''}</div>`);
+  };
+}
+
 // свой раздел справочника; разделы из Excel можно только переименовать
 function dlgSect(k){
   openDlg(`<div class="dlg-h"><h3>${k?'Раздел «'+esc(SECT[k])+'»':'Новый раздел материалов'}</h3><button class="btn sm" onclick="closeDlg()">✕</button></div>
