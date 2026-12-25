@@ -15,12 +15,13 @@ function metaLists(){ return (typeof metaCollections==='function'?metaCollection
 function metaBaseline(){ META_BASE={}; META_S=(typeof S!=='undefined')?S:null; for(const [name,list] of metaLists()) for(const [id,o] of list) META_BASE[name+':'+id]=metaHash(o); }
 // Вызывается из save(): изменённым и новым позициям — «изменил такой-то»; правка одной-двух позиций из карточки
 // ставит их «в работу» (ждут подтверждения), массовые изменения (повышение, пересчёт) — нет
-function metaStamp(){
+// bulk — разбор номенклатуры: это не правка карточки, «в работу» её позиции не ставим
+function metaStamp(bulk){
   if(!META_BASE||(typeof S!=='undefined'&&S!==META_S)){ metaBaseline(); return []; }
   const u=CU(), now=new Date().toISOString(), changed=[], next={};
   for(const [name,list] of metaLists()) for(const [id,o] of list){ const k=name+':'+id, h=metaHash(o); next[k]=h; if(META_BASE[k]!==h) changed.push(o); }
   for(const o of changed) o.mod={by:u.name,at:now};
-  if(changed.length&&changed.length<=3) for(const o of changed) if(o.status!=='work'){ o.status='work'; o.statusBy=u.name; o.statusAt=now; }
+  if(!bulk&&changed.length&&changed.length<=3) for(const o of changed) if(o.status!=='work'){ o.status='work'; o.statusBy=u.name; o.statusAt=now; }
   META_BASE=next; return changed;
 }
 

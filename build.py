@@ -46,11 +46,14 @@ window.__api={
   inwork:k=>metaInWork(k), log:()=>S.log.slice(0,20),
   openZpt(){ go('prod'); dlgReview(); },
   guide(){ go('load'); dlgGuide(); },
+  nom(){ if(dlg.open) closeDlg(); ui.nv='home'; go('nom'); },
   filter(f){ ui.f=f; ui.lim=150; go('prod'); },
-  stats(){ const e=ISS.filter(i=>i.level==='error'); let loss=0,low=0;
-    for(const p of S.prods){ const m=margin(p); if(m==null) continue; if(m<0) loss++; else if(m<S.settings.minMargin) low++; }
+  stats(){ const e=ISS.filter(i=>i.level==='error'); let loss=0,low=0,cs=0,cn=0; const B=[[-1e9,0,'минус'],[0,10,'0–10%'],[10,20,'10–20%'],[20,30,'20–30%'],[30,50,'30–50%'],[50,100,'50–100%'],[100,1e9,'100%+']].map(([a,b,t])=>({a,b,t,n:0,bad:b===0})), pt=[['Материалы',0],['Упаковка',0],['Зарплата',0],['Прочее',0]].map(([t,v])=>({t,v}));
+    for(const p of S.prods){ const c=cost(p), m=margin(p,c); if(c.total>0){ const k=1/c.total; pt[0].v+=(c.mat-c.printFix)*k; pt[1].v+=c.pack*k; pt[2].v+=c.zpt*k; pt[3].v+=(c.other+c.printFix)*k; cs+=c.cny*k; cn++; }
+      if(m==null) continue; const h=B.find(x=>m>=x.a&&m<x.b); if(h) h.n++; if(m<0) loss++; else if(m<S.settings.minMargin) low++; }
     return {prods:S.prods.length,mats:Object.keys(S.mats).length,err:e.length,warn:ISS.length-e.length,cny:S.settings.cny,minMargin:S.settings.minMargin,
-      zpt:reviewSummary(),loss,low,backup:S.meta&&S.meta.backup}; }
+      nom:(()=>{ const s=new Set(multiMats()); return {mats:s.size,prods:S.prods.filter(p=>p.items.some(i=>s.has(i.m))).length}; })(),
+      zpt:reviewSummary(),loss,low,hist:B.map(({t,n,bad})=>({t,n,bad})),parts:pt,cnyShare:cn?cs/cn*100:0,backup:S.meta&&S.meta.backup}; }
 };
 // калькуляции цеха 2 пересчитаны — свежая ЗПТ и предупреждение «пересмотрите цены»
 addEventListener('storage',e=>{ if(e.key==='sdelnye-rascenki-ceh2.zpt'){ loadZpt2(); render(); } });

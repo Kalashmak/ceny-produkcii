@@ -4,6 +4,7 @@
   --accent:#2f5bd8; --accent-soft:#ebf0ff; --ok:#127a45; --ok-soft:#e7f6ee;
   --warn:#a35a00; --warn-soft:#fff5e6; --err:#c42b33; --err-soft:#fdecec; --radius:14px;
   --field-line:#8c95a8; --accent-hover:#2850c4; --focus:0 0 0 3px rgba(47,91,216,.35); --row-hover:#f4f7ff;
+  --navy:#101a2e; --navy-2:#1b2c52; --glass:rgba(255,255,255,.78); --glass-line:rgba(255,255,255,.95);
   --inwork:#F0DAD5; --inwork-ink:#7a2e1d; --ease-out:cubic-bezier(.23,1,.32,1);
 }
 body{font:14px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased}
@@ -79,3 +80,35 @@ dialog[open]::backdrop{animation:bd-in .16s var(--ease-out)}
 @keyframes dlg-in{from{opacity:0;transform:translateY(6px) scale(.985)}to{opacity:1;transform:none}}
 @keyframes bd-in{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}.btn:active:not(:disabled){transform:none}}
+
+/* ===== Версия 14: глянцевый вид =====
+   Фон: мягкие синие блики. Он стоит на месте и не размывается на лету: на таблицах в сотни строк
+   размытие под каждой карточкой тормозило бы прокрутку. Размытие только у липких полос. */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:
+  radial-gradient(900px 520px at 88% -8%,rgba(91,140,255,.30),transparent 62%),
+  radial-gradient(760px 520px at -6% 38%,rgba(47,91,216,.16),transparent 60%),
+  radial-gradient(900px 620px at 70% 112%,rgba(120,150,235,.24),transparent 60%),#eef2fa}
+html.embed body{background:transparent}
+.card{background:var(--glass);border:1px solid var(--glass-line);border-radius:16px;box-shadow:0 1px 2px rgba(20,32,60,.05),0 8px 24px rgba(30,55,120,.07)}
+.card .card{box-shadow:none;border-color:var(--line)}
+.btn.pri{background:linear-gradient(180deg,#3d68e3,#2850c4);border-color:#2850c4;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 2px 6px rgba(47,91,216,.28)}
+.btn.pri:hover{background:linear-gradient(180deg,#365fd6,#2347b0);border-color:#2347b0}
+.btn.pri:disabled{background:var(--accent)}
+html.embed header{background:rgba(255,255,255,.82);backdrop-filter:blur(14px) saturate(1.3);border-bottom:1px solid var(--glass-line);box-shadow:0 4px 16px rgba(30,55,120,.06);height:52px}
+html.embed nav{align-items:center;gap:2px}
+html.embed nav button{height:34px;padding:0 12px;border:0;border-radius:10px;transition:background .15s var(--ease-out),color .15s var(--ease-out)}
+html.embed nav button:hover{background:rgba(47,91,216,.07);color:var(--ink)}
+html.embed nav button.on{background:linear-gradient(180deg,#3d68e3,#2850c4);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 2px 6px rgba(47,91,216,.25)}
+html.embed th{top:52px}html.embed dialog th,html.embed .scroll-x th{top:auto}
+th{background:#eff3fb}
+html.embed th,html.embed th.n{white-space:normal;vertical-align:bottom}
+/* артикул из целой фразы не растягивает столбец */
+html.embed #main .scroll-x td[style*="nowrap"]{white-space:normal!important;max-width:220px;min-width:104px;overflow-wrap:break-word}
+@media (max-width:1330px){html.embed .scroll-x td,html.embed .scroll-x th{padding-left:6px;padding-right:6px}}
+tbody tr:last-child td{border-bottom-color:transparent}
+.card>table:first-child,.card>.scroll-x:first-child{border-radius:16px 16px 0 0}
+.nm-foot{background:rgba(255,255,255,.86)!important;backdrop-filter:blur(12px);border-color:var(--glass-line)!important}
+.toast,.stoast{background:linear-gradient(180deg,#1b2c52,#101a2e)!important;box-shadow:0 10px 30px rgba(16,26,46,.35)}
+dialog{border:1px solid var(--glass-line)}
+@media (max-width:1330px){html.embed nav button{padding:0 9px}}
+@media print{body::before{display:none}}

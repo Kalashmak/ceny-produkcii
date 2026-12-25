@@ -3,6 +3,20 @@
    Теперь при первом входе в новой версии открывается окно: каждое изменение показано парой «было / стало»
    с подвижной границей. Примеры в окне нарисованы, данных из программы в них нет: код публикуется открыто. */
 const NEWS = [
+  { v: 14, date: '2026-12-25', items: [
+    { t: 'Новый вид программы',
+      d: 'Разделы переехали в меню слева: таблицам досталось больше высоты. Меню сворачивается до значков кнопкой внизу. На главной теперь видны главные цифры, наценка по изделиям и из чего складывается себестоимость. По плиткам можно щёлкать.',
+      ex: 'look', only: 'side' },
+    { t: 'Вкладка «Номенклатура»',
+      d: 'Цены → «Номенклатура». Если в одной строке записано несколько материалов со средней ценой, программа делит их на реальные и собирает похожие артикулы вместе. Нажмите на нужный вариант, и он назначится всей строке. Подсказки подбираются по размеру изделия и по тому, что вы уже выбрали для таких же артикулов.',
+      ex: 'split', only: 'side', act: { t: 'Открыть «Номенклатуру»', a: 'openNom()' } },
+    { t: 'Одно название для Excel и 1С',
+      d: 'Загрузите список материалов из 1С или вставьте столбец с названиями: программа предложит пары, уверенные подтверждаются одной кнопкой. После этого цены из приходов сами ложатся на нужные материалы. Если хотите, материалы можно сразу назвать как в 1С.',
+      ex: 'names', only: 'side' },
+    { t: 'Замена материала в карточке',
+      d: 'В составе изделия у каждой строки есть кнопка ⇄: материал меняется, количество остаётся. У сборного материала реальный выбирается из списка прямо в строке.',
+      ex: 'swap', only: 'side' },
+  ] },
   { v: 13, date: '2026-12-18', items: [
     { t: 'Вкладка «Загрузки» и журнал',
       d: 'Цены → «Загрузки»: обе загрузки в одном месте, а ниже журнал. В нём видно каждую загрузку: когда, кто, какие цены материалов изменились и в какие изделия записан состав. Строку журнала можно открыть. В списках материалов и изделий загруженное помечено «из 1С» и «техпроцесс». Короткое обучение с примерами покажет, где что лежит.',
@@ -41,6 +55,15 @@ const NEWS = [
 ];
 
 const NEWS_EX = {
+  look: old => { const bar = (w, on) => `<i style="display:block;height:7px;border-radius:4px;width:${w}%;background:${on ? '#8fb0ff' : 'rgba(255,255,255,.35)'}"></i>`, box = 'border:1px solid var(--line);border-radius:10px;overflow:hidden;height:150px;';
+    return old ? `<div style="${box}background:#f3f5f9"><div style="background:#101a2e;height:26px;display:flex;gap:8px;align-items:center;padding:0 10px">${bar(18, 1)}${bar(14)}${bar(14)}</div><div style="padding:12px;display:grid;gap:8px"><div style="height:24px;border-radius:7px;background:#fff"></div><div style="height:24px;border-radius:7px;background:#fff"></div><div style="height:24px;border-radius:7px;background:#fff"></div></div></div>`
+      : `<div style="${box}display:grid;grid-template-columns:52px 1fr;background:#e6edfb"><div style="background:linear-gradient(180deg,#22376a,#0d1526);padding:12px 8px;display:grid;gap:10px;align-content:start">${bar(90, 1)}${bar(80)}${bar(80)}${bar(80)}</div><div style="padding:10px;display:grid;gap:8px;grid-template-rows:34px 1fr"><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">${'<div style="border-radius:8px;background:linear-gradient(160deg,#3d68e3,#1b2c52)"></div>'.repeat(3)}</div><div style="border-radius:8px;background:#fff;display:flex;align-items:flex-end;gap:6px;padding:8px">${[40, 70, 55, 90, 62].map(x => `<i style="flex:1;height:${x}%;border-radius:4px 4px 2px 2px;background:linear-gradient(180deg,#7ea2ff,#2f5bd8)"></i>`).join('')}</div></div></div>`; },
+  split: old => old ? `<table class="nx-t"><tbody><tr><td>Короб №1, №2, №3</td><td class="n">50,00 ₽</td></tr></tbody></table><div class="nx-msg w" style="margin-top:10px">Цена средняя, какой короб на самом деле, не видно.</div>`
+    : `<table class="nx-t"><thead><tr><th>Артикулы</th><th>Реальный материал</th></tr></thead><tbody><tr><td>0001, 3 шт.</td><td><b>Короб №1</b></td></tr><tr><td>0002, 5 шт.</td><td><b>Короб №2</b></td></tr><tr><td>0003, 2 шт.</td><td><b>Короб №3</b></td></tr></tbody></table>`,
+  names: old => old ? `<div class="nx-msg">В программе «Картон 2 мм», в приходе «Картон переплётный 2,0 700*1000». Сопоставлять вручную.</div>`
+    : `<table class="nx-t"><thead><tr><th>В программе</th><th>В 1С</th></tr></thead><tbody><tr><td>Картон 2 мм</td><td>Картон переплётный 2,0</td></tr><tr><td>Пакет 20*30</td><td>Пакет ПП 200х300</td></tr></tbody></table><div class="nx-keys"><span class="muted">Подтвердить уверенные (2)</span></div>`,
+  swap: old => old ? `<div class="nx-msg">Удалить строку, найти новый материал, заново вписать количество.</div>`
+    : `<table class="nx-t"><tbody><tr><td>Плёнка 200 мкм</td><td class="n">0,24</td><td class="n"><span class="btn sm">⇄</span></td></tr></tbody></table><div class="nx-keys"><span class="muted">Количество остаётся прежним</span></div>`,
   loads: old => old ? `<div class="nx-msg">Загруженные цены и составы нигде не собраны: неясно, что загрузилось и куда.</div>`
     : `<table class="nx-t"><thead><tr><th>Журнал загрузок</th><th class="n">Изменилось</th></tr></thead><tbody>
     <tr><td>Приход №0001</td><td class="n">2 цены</td></tr><tr><td>Техпроцесс 0000.А</td><td class="n">1 изделие</td></tr></tbody></table>
@@ -87,6 +110,10 @@ function openGuide(){
   const d = document.getElementById('news'); if (d && d.open) { LS.set('ceny.newsSeen', String(APP_VERSION)); d.close(); }
   // раздел мог ещё не загрузиться: ждём, пока он ответит
   show('price', 'load'); let n = 0; const t = setInterval(() => { const a = api('price'); if (a && a.guide) { clearInterval(t); setTimeout(() => a.guide(), 200); } else if (++n > 100) clearInterval(t); }, 100);
+}
+function openNom(){
+  const d = document.getElementById('news'); if (d && d.open) { LS.set('ceny.newsSeen', String(APP_VERSION)); d.close(); }
+  show('price', 'nom'); let n = 0; const t = setInterval(() => { const a = api('price'); if (a && a.nom) { clearInterval(t); a.nom(); } else if (++n > 100) clearInterval(t); }, 100);
 }
 function newsSince(v){ return NEWS.filter(n => n.v > v && n.v <= APP_VERSION).sort((a, b) => a.v - b.v); }
 function maybeNews(){ const l = newsSince(+LS.get('ceny.newsSeen') || NEWS_SEEN0); if (l.length) setTimeout(() => dlgNews(l), 500); }
