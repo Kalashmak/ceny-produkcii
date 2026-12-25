@@ -3,6 +3,14 @@
    Теперь при первом входе в новой версии открывается окно: каждое изменение показано парой «было / стало»
    с подвижной границей. Примеры в окне нарисованы, данных из программы в них нет: код публикуется открыто. */
 const NEWS = [
+  { v: 16, date: '2026-12-25', items: [
+    { t: 'Вкладка «Расчёт цен»',
+      d: 'Цены → «Расчёт цен». Программа сама раскладывает изделия по видам и переводит коэффициенты из Excel: там внутри сидели НДС и скидка, здесь они считаются отдельно. Поменяйте коэффициент и сразу увидите новые цены рядом с прежними, а ещё сколько изделий останется в убытке. Записывается одной кнопкой, можно отменить.',
+      ex: 'calc', only: 'side', act: { t: 'Открыть «Расчёт цен»', a: "openTab('calc')" } },
+    { t: 'Карточка не меняет цену незаметно',
+      d: 'Если при сохранении карточки окончательная цена изменится, программа пишет об этом заметной строкой: какая была, какая станет и на сколько процентов. Снимите отметку, и цена останется прежней.',
+      ex: 'keep', only: 'side' },
+  ] },
   { v: 15, date: '2026-12-25', items: [
     { t: 'Разбор по артикулам',
       d: 'Цены → «Номенклатура» → «Разобрать по артикулам». В карточке артикула сразу видны короб, пакет и этикетка: выберите реальные и переходите к следующему. Искать один артикул в нескольких списках больше не нужно. Всё назначенное записывается одной кнопкой и так же отменяется.',
@@ -63,6 +71,10 @@ const NEWS = [
 ];
 
 const NEWS_EX = {
+  keep: old => old ? `<div class="nx-msg w">Поправили название, а вместе с ним пересчиталась и цена.</div>`
+    : `<div class="nx-pill" style="border-radius:10px;padding:10px 12px;font-weight:400">☑ Пересчитать цену: 100,00 → 112,00 ₽ (+12%)</div><div class="nx-keys"><span class="muted">Снять отметку, чтобы оставить 100,00 ₽</span></div>`,
+  calc: old => old ? `<table class="nx-t"><tbody><tr><td>Все изделия</td><td class="n">1,5</td></tr></tbody></table><div class="nx-msg w" style="margin-top:10px">Коэффициент один на всех, новые цены видны только после пересчёта.</div>`
+    : `<table class="nx-t"><thead><tr><th>Группа</th><th class="n">Коэффициент</th><th class="n">Цены</th></tr></thead><tbody><tr><td>Папки</td><td class="n"><b>1,6</b></td><td class="n">+4%</td></tr><tr><td>Обложки</td><td class="n"><b>1,4</b></td><td class="n">+2%</td></tr><tr><td>Файлы</td><td class="n"><b>1,3</b></td><td class="n">0%</td></tr></tbody></table>`,
   byart: old => old ? `<div class="nx-msg w">Артикул 0001: найти в списке коробов, потом в списке пакетов, потом в списке этикеток.</div>`
     : `<table class="nx-t"><thead><tr><th>0001, 6 изделий</th><th>Выбрано</th></tr></thead><tbody><tr><td>Короб</td><td><b>№2</b></td></tr><tr><td>Пакет</td><td><b>200х300</b></td></tr><tr><td>Стикер</td><td><b>40х60</b></td></tr></tbody></table>`,
   gap: old => old ? `<div class="nx-msg w">Цена в справочнике устарела, но это нигде не видно.</div>`
@@ -122,6 +134,10 @@ function openGuide(){
   const d = document.getElementById('news'); if (d && d.open) { LS.set('ceny.newsSeen', String(APP_VERSION)); d.close(); }
   // раздел мог ещё не загрузиться: ждём, пока он ответит
   show('price', 'load'); let n = 0; const t = setInterval(() => { const a = api('price'); if (a && a.guide) { clearInterval(t); setTimeout(() => a.guide(), 200); } else if (++n > 100) clearInterval(t); }, 100);
+}
+function openTab(k){
+  const d = document.getElementById('news'); if (d && d.open) { LS.set('ceny.newsSeen', String(APP_VERSION)); d.close(); }
+  show('price', k);
 }
 function openNom(){
   const d = document.getElementById('news'); if (d && d.open) { LS.set('ceny.newsSeen', String(APP_VERSION)); d.close(); }
