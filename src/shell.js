@@ -26,6 +26,7 @@ const ICON = {
   up:'<path d="M12 19V5M5 12l7-7 7 7"/>',
   ok:'<path d="M5 12l5 5L20 7"/>',
   user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  wish:'<path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><path d="M8 9.5h8M8 13h5"/>',
   fold:'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16M15.5 9.5 13 12l2.5 2.5"/>',
   box:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
   yuan:'<path d="M6 4l6 8 6-8M12 12v8M7.5 12h9M7.5 16h9"/>',
@@ -44,7 +45,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>${THEME}${SHELL_CSS()}${NEW
 document.body.innerHTML=`
 <aside class="side0" id="side0"><div class="brand"><span class="logo">₽</span><span class="sl"><b>Цены на продукцию</b><small>цех 1 · цех 2 · калькуляции</small></span></div>
   <nav class="sec" id="sec" aria-label="Разделы"></nav>
-  <div class="tools"><button class="tbtn" id="t_user" title="Пользователь">${ico('user',18)}<span id="t_username">вход…</span></button><button class="tbtn" id="t_upd" title="Обновления">${ico('up',18)}<span id="t_updt">v${APP_VERSION}</span></button>
+  <div class="tools"><button class="tbtn" id="t_wish" title="Пожелания: что улучшить или исправить">${ico('wish',18)}<span>Пожелания</span><i class="cnt" id="t_wn" hidden></i></button><button class="tbtn" id="t_user" title="Пользователь">${ico('user',18)}<span id="t_username">вход…</span></button><button class="tbtn" id="t_upd" title="Обновления">${ico('up',18)}<span id="t_updt">v${APP_VERSION}</span></button>
   <button class="tbtn" onclick="backupAll()" title="Сохранить копию всех данных">${ico('save',18)}<span>Сохранить копию</span></button>
   <button class="tbtn" onclick="dlgSettings()" title="Настройки программы">${ico('gear',18)}<span>Настройки</span></button>
   <button class="tbtn fold" id="t_fold" title="Свернуть меню" aria-label="Свернуть меню">${ico('fold',18)}<span>Свернуть</span></button></div></aside>
@@ -146,7 +147,7 @@ addEventListener('message',e=>{ const m=e.data; if(!m||typeof m!=='object') retu
 /* ---------- копия всех данных ---------- */
 const KEYS={c1:'sdelnye-rascenki.v1',c2:'sdelnye-rascenki-ceh2.v1',price:'ceny-produkcii.v1'};
 const DESK=window.desktop||null;   // настольное приложение (Electron) или браузер
-function allData(){ const d={kind:'ceny-produkcii-backup',version:APP_VERSION,saved:new Date().toISOString(),data:{},users:USERS()};
+function allData(){ const d={kind:'ceny-produkcii-backup',version:APP_VERSION,saved:new Date().toISOString(),data:{},users:USERS(),wishes:WISHES()};
   for(const id in KEYS){ const a=api(id); d.data[id]=a?a.state():JSON.parse(LS.get(KEYS[id])||'null'); } return d; }
 function backupAll(){
   const d=allData(), name=`цены-на-продукцию-копия-${new Date().toISOString().slice(0,10)}.json`;
@@ -162,6 +163,8 @@ function restoreAll(){
     const bad=Object.keys(KEYS).filter(id=>d.data[id]&&!ok(id,d.data[id])); if(bad.length){ alert('Копия повреждена ('+bad.join(', ')+'), ничего не изменено.'); return; }
     if(!confirm(`Заменить все данные копией от ${new Date(d.saved).toLocaleString('ru-RU')}?`)) return;
     for(const id in KEYS) if(d.data[id]) LS.set(KEYS[id],JSON.stringify(d.data[id]));
+    // пожелания из копии добавляются к здешним, а не заменяют их
+    if(Array.isArray(d.wishes)){ const w=WISHES(), has=new Set(w.map(x=>x.id)); LS.set('ceny.wishes',JSON.stringify([...w,...d.wishes.filter(x=>x&&x.id&&!has.has(x.id))].sort((a,b)=>a.at<b.at?1:-1))); }
     if(Array.isArray(d.users)&&d.users.length) LS.set('ceny.users',JSON.stringify(d.users));
     LS.del('sdelnye-rascenki-ceh2.zpt'); location.reload(); }); };
   inp.click();
@@ -268,6 +271,38 @@ document.getElementById('t_user').onclick=()=>{ const me=ME(); if(!me){ loginScr
 /* ---------- «в работе» и последние изменения по всем справочникам ---------- */
 const SECNAME={price:'Цены и материалы',c1:'Расценки цех 1',c2:'Цех 2 и калькуляции'};
 function inWorkAll(){ const out=[]; for(const k of ['price','c1','c2']){ const a=api(k); if(a&&a.inwork) out.push(...a.inwork(k)); } return out.sort((a,b)=>(b.at||'').localeCompare(a.at||'')); }
+/* ---------- пожелания ---------- */
+// Мысль записывается там, где возникла: программа сама помечает раздел, вкладку и открытую карточку.
+// Никуда не отправляются: список копируется одной кнопкой в переписку и лежит в общей копии данных.
+function WISHES(){ try{ const w=JSON.parse(LS.get('ceny.wishes')||'[]'); return Array.isArray(w)?w:[]; }catch(e){ return []; } }
+function wishSave(w){ if(!LS.set('ceny.wishes',JSON.stringify(w))) alert('Не удалось сохранить: в хранилище нет места. Скопируйте текст и сохраните копию данных.'); wishBadge(); }
+function wishBadge(){ const n=WISHES().filter(x=>!x.sent&&!x.done).length, b=document.getElementById('t_wn'); b.hidden=!n; b.textContent=n; }
+function wishWhere(){ const sc=SECTIONS.find(x=>x.id===cur), out=[sc?sc.name:'']; if(sc&&sc.frame){ try{ const d=FR[sc.frame].el.contentDocument, t=d.querySelector('nav button.on'), g=d.querySelector('dialog[open] h3'), h=!g&&d.getElementById('nm_back')&&d.querySelector('#main h3');
+    if(t) out.push(t.firstChild.textContent.trim()); if(g||h){ const n=(g||h).textContent.trim(); out.push(n.length>42?n.slice(0,40).trim()+'…':n); } }catch(e){} } return [...new Set(out.filter(Boolean))].join(' → '); }
+const wishText=l=>l.map((x,i)=>`${i+1}. ${x.kind==='bug'?'[Не работает] ':''}${x.text}\n   ${[x.where,x.by,new Date(x.at).toLocaleDateString('ru-RU'),'v'+x.ver].filter(Boolean).join(' · ')}`).join('\n\n');
+async function copyText(t){ try{ await navigator.clipboard.writeText(t); return true; }catch(e){ const a=document.createElement('textarea'); a.value=t; document.getElementById('sdlg').append(a); a.select(); const ok=document.execCommand('copy'); a.remove(); return ok; } }
+function dlgWish(){ const d=document.getElementById('sdlg'), where=wishWhere(); let kind='wish', ed=null;
+  const draw=()=>{ const l=WISHES(), fresh=l.filter(x=>!x.sent&&!x.done), txt=document.getElementById('w_t');
+    const keep=txt?txt.value:LS.get('ceny.wishDraft')||'';
+    d.innerHTML=`<div class="sd-h"><b>Пожелания</b><button class="tbtn icon" onclick="sdlg.close()" aria-label="Закрыть">✕</button></div>
+    <div class="sd-b"><label><span>Что улучшить, добавить или исправить</span><textarea id="w_t" rows="4" placeholder="Например: в списке материалов не хватает сортировки по цене">${esc(keep)}</textarea></label>
+      <div class="w-r"><div class="seg" role="radiogroup" aria-label="Что это">${[['wish','Пожелание'],['bug','Не работает']].map(([k,t])=>`<button type="button" role="radio" data-wk="${k}" aria-checked="${kind===k}">${t}</button>`).join('')}</div><span class="muted">${where?'Место: '+esc(where):''}</span><button class="btn pri" id="w_add">Записать</button></div>
+      <div class="w-l">${l.length?l.map(x=>`<div class="w-i ${x.done?'done':''}">${ed===x.id?`<textarea id="w_e" rows="3" aria-label="Изменить пожелание">${esc(x.text)}</textarea><div class="row"><button class="btn sm pri" data-ws="${x.id}">Сохранить</button><button class="btn sm" data-wc>Отмена</button></div>`
+        :`<p>${x.kind==='bug'?'<span class="w-b">не работает</span> ':''}${esc(x.text)}</p><div class="w-m"><span>${esc([x.where,x.by,new Date(x.at).toLocaleDateString('ru-RU')].filter(Boolean).join(' · '))}${x.done?' · сделано':x.sent?' · передано':''}</span><button type="button" data-wd="${x.id}">${x.done?'Вернуть':'Сделано'}</button><button type="button" data-we="${x.id}">Изменить</button><button type="button" data-wx="${x.id}">Удалить</button></div>`}</div>`).join(''):'<p class="muted" style="margin:10px 0 0">Пока пусто. Записывайте сразу, как что-то пришло в голову: место в программе отметится само.</p>'}</div></div>
+    <div class="sd-f"><span class="muted" style="margin-right:auto">${fresh.length?`Не передано: ${fresh.length}`:l.length?'Новых нет':''}</span>${l.length>fresh.length?`<button class="btn" id="w_all">Скопировать все</button>`:''}<button class="btn" id="w_new" ${fresh.length?'':'disabled'} title="Список скопируется, вставьте его в сообщение">Скопировать новые${fresh.length?` (${fresh.length})`:''}</button></div>`;
+    const $=id=>document.getElementById(id), T=$('w_t'), each=(q,fn)=>d.querySelectorAll(q).forEach(b=>b.onclick=()=>fn(b));
+    T.oninput=()=>LS.set('ceny.wishDraft',T.value);
+    const add=()=>{ const t=T.value.trim(); if(!t){ T.focus(); return; } wishSave([{id:'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),at:new Date().toISOString(),by:(ME()||{}).name||'',text:t,kind,where,ver:APP_VERSION},...WISHES()]); T.value=''; LS.del('ceny.wishDraft'); kind='wish'; draw(); $('w_t').focus(); toastS('Записано'); };
+    $('w_add').onclick=add; T.onkeydown=e=>{ if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){ e.preventDefault(); add(); } };
+    each('[data-wk]',b=>{ kind=b.dataset.wk; draw(); }); each('[data-we]',b=>{ ed=b.dataset.we; draw(); $('w_e').focus(); }); each('[data-wc]',()=>{ ed=null; draw(); });
+    each('[data-ws]',b=>{ const t=$('w_e').value.trim(); if(!t) return; wishSave(WISHES().map(x=>x.id===b.dataset.ws?{...x,text:t,sent:undefined}:x)); ed=null; draw(); });
+    each('[data-wd]',b=>{ wishSave(WISHES().map(x=>x.id===b.dataset.wd?{...x,done:x.done?undefined:new Date().toISOString()}:x)); draw(); });
+    each('[data-wx]',b=>{ if(!confirm('Удалить это пожелание?')) return; wishSave(WISHES().filter(x=>x.id!==b.dataset.wx)); draw(); });
+    const cp=async(list,mark)=>{ if(!await copyText('Пожелания к программе «Цены на продукцию»\n\n'+wishText(list))){ toastS('Не удалось скопировать'); return; } if(mark){ const ids=new Set(list.map(x=>x.id)), now=new Date().toISOString(); wishSave(WISHES().map(x=>ids.has(x.id)?{...x,sent:now}:x)); } draw(); toastS('Скопировано, вставьте в сообщение'); };
+    $('w_new').onclick=()=>cp(fresh,true); if($('w_all')) $('w_all').onclick=()=>cp(l,false); };
+  d.innerHTML=''; draw(); d.showModal(); document.getElementById('w_t').focus(); }
+document.getElementById('t_wish').onclick=dlgWish; wishBadge();
+
 function dlgWork(){ const list=inWorkAll(), d=document.getElementById('sdlg');
   const tab=w=>w.list==='calcs'?['c2','calc']:w.list==='mats'?['price','mat']:w.kind==='price'?['price','prod']:[w.kind,'rates'];
   d.innerHTML=`<div class="sd-h"><b>В работе: ждут подтверждения</b><button class="tbtn icon" onclick="sdlg.close()">✕</button></div>
@@ -295,6 +330,7 @@ html,body{height:100%}body{margin:0;overflow:hidden;display:flex}
 .sec button.on{background:linear-gradient(180deg,rgba(126,162,255,.34),rgba(47,91,216,.34));border-color:rgba(160,188,255,.32);color:#fff;font-weight:600;box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
 .sec svg,.tbtn svg{flex:none}.sec .dot{position:absolute;top:50%;right:11px;margin-top:-4px;width:8px;height:8px;border-radius:50%;background:#ff8a3d}
 .tools{display:flex;flex-direction:column;gap:2px;border-top:1px solid rgba(255,255,255,.12);padding:10px 2px 0}.tbtn{padding:7px 11px;font-size:13px}
+.cnt{margin-left:auto;min-width:20px;padding:0 6px;box-sizing:border-box;border-radius:10px;background:#8fb0ff;color:#101a2e;font-style:normal;font-size:12px;font-weight:700;line-height:20px;text-align:center}.cnt[hidden]{display:none}.side0.min .tbtn .cnt{position:absolute;top:2px;right:2px;min-width:16px;padding:0 4px;font-size:10px;line-height:16px}
 .tbtn.hot{background:#15803d;color:#fff}
 .side0.min{width:64px;padding-left:9px;padding-right:9px}.side0.min .sl,.side0.min .sec button span,.side0.min .tbtn span{display:none}.side0.min .sec button,.side0.min .tbtn{justify-content:center;padding:10px 0}.side0.min .brand{padding:0 5px 16px}.side0.min .sec .dot{top:8px;right:8px;margin:0}.side0.min .fold svg{transform:scaleX(-1)}
 #sdlg .tbtn{color:var(--ink);border-color:var(--line);background:var(--panel)}
@@ -335,6 +371,9 @@ html,body{height:100%}body{margin:0;overflow:hidden;display:flex}
 .foot{margin-top:18px;color:var(--muted);font-size:12px}.loading{padding:60px;text-align:center;color:var(--muted)}
 #sdlg{border:0;border-radius:16px;padding:0;width:min(560px,94vw)}.sd-h,.sd-f{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 18px;border-bottom:1px solid var(--line)}.sd-f{border:0;border-top:1px solid var(--line);justify-content:flex-end}
 .sd-b{padding:16px 18px}.sd-b label span{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}.sd-b input{width:100%;border:1px solid var(--field-line);border-radius:9px;padding:8px 10px;font:inherit;box-sizing:border-box}
+.sd-b textarea{width:100%;box-sizing:border-box;border:1px solid var(--field-line);border-radius:9px;padding:8px 10px;font:inherit;resize:vertical}.w-r{display:flex;align-items:center;gap:10px;margin-top:8px}.w-r .seg{margin:0;flex:none}.w-r .muted{flex:1;min-width:0}
+.w-l{margin-top:14px;max-height:38vh;overflow:auto}.w-i{border-top:1px solid var(--line);padding:10px 0}.w-i p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.w-i.done p{color:var(--muted);text-decoration:line-through}.w-b{display:inline-block;padding:0 8px;border-radius:9px;background:var(--err-soft);color:var(--err);font-size:12px}
+.w-m{display:flex;gap:4px;align-items:center;margin-top:4px;font-size:12px;color:var(--muted)}.w-m span{flex:1;min-width:0}.w-m button{border:0;background:none;color:var(--accent);font:inherit;padding:4px 6px;border-radius:6px;cursor:pointer}.w-m button:hover{background:var(--accent-soft)}
 .sd-b hr{border:0;border-top:1px solid var(--line);margin:16px 0}.muted{color:var(--muted);font-size:13px}.row{display:flex;gap:8px;flex-wrap:wrap}
 .btn{border:1px solid var(--line);background:var(--panel);padding:7px 12px;border-radius:10px;cursor:pointer;white-space:nowrap;font:inherit;color:inherit;display:inline-flex;align-items:center;gap:6px}
 .btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}.btn.sm{padding:5px 10px;font-size:13px}
@@ -359,7 +398,7 @@ html,body{height:100%}body{margin:0;overflow:hidden;display:flex}
 let deskUpd=null;
 if(DESK){
   // раз в час: если данные изменились — копия дня в «Документы\Цены на продукцию\Резервные копии»
-  const autoBackup=()=>{ if(!['price','c1','c2'].every(k=>FR[k].ready)) return; const s=JSON.stringify(allData().data); let h=0; for(let i=0;i<s.length;i+=7) h=(h*31+s.charCodeAt(i))|0;
+  const autoBackup=()=>{ if(!['price','c1','c2'].every(k=>FR[k].ready)) return; const all=allData(), s=JSON.stringify([all.data,all.wishes]); let h=0; for(let i=0;i<s.length;i+=7) h=(h*31+s.charCodeAt(i))|0;
     if(String(h)===LS.get('ceny.autoHash')&&LS.get('ceny.autoDay')===new Date().toISOString().slice(0,10)) return;
     DESK.autoBackup(JSON.stringify({...allData(),auto:true})).then(()=>{ LS.set('ceny.autoHash',String(h)); LS.set('ceny.autoDay',new Date().toISOString().slice(0,10)); LS.set('ceny.backupAll',String(Date.now())); refresh(); }).catch(()=>{}); };
   setTimeout(autoBackup,20000); setInterval(autoBackup,3600e3); addEventListener('beforeunload',autoBackup);

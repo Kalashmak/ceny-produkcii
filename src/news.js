@@ -3,6 +3,11 @@
    Теперь при первом входе в новой версии открывается окно: каждое изменение показано парой «было / стало»
    с подвижной границей. Примеры в окне нарисованы, данных из программы в них нет: код публикуется открыто. */
 const NEWS = [
+  { v: 17, date: '2026-12-25', items: [
+    { t: 'Пожелания',
+      d: 'Слева внизу появилась кнопка «Пожелания». Записывайте туда всё, что хочется улучшить или что не работает: программа сама отметит, в каком разделе вы были. Когда накопится, нажмите «Скопировать новые» и вставьте список в сообщение.',
+      ex: 'wish', only: 'side', act: { t: 'Написать пожелание', a: 'openWish()' } },
+  ] },
   { v: 16, date: '2026-12-25', items: [
     { t: 'Вкладка «Расчёт цен»',
       d: 'Цены → «Расчёт цен». Программа сама раскладывает изделия по видам и переводит коэффициенты из Excel: там внутри сидели НДС и скидка, здесь они считаются отдельно. Поменяйте коэффициент и сразу увидите новые цены рядом с прежними, а ещё сколько изделий останется в убытке. Записывается одной кнопкой, можно отменить.',
@@ -71,6 +76,8 @@ const NEWS = [
 ];
 
 const NEWS_EX = {
+  wish: old => old ? `<div class="nx-msg w">Идея пришла во время работы, а к вечеру забылась.</div>`
+    : `<table class="nx-t"><tbody><tr><td>Добавить сортировку по цене<br><span class="muted">Цены → Материалы</span></td></tr><tr><td>Крупнее шрифт в таблице<br><span class="muted">Калькуляции</span></td></tr></tbody></table><div class="nx-keys"><span class="muted">Скопировать новые (2)</span></div>`,
   keep: old => old ? `<div class="nx-msg w">Поправили название, а вместе с ним пересчиталась и цена.</div>`
     : `<div class="nx-pill" style="border-radius:10px;padding:10px 12px;font-weight:400">☑ Пересчитать цену: 100,00 → 112,00 ₽ (+12%)</div><div class="nx-keys"><span class="muted">Снять отметку, чтобы оставить 100,00 ₽</span></div>`,
   calc: old => old ? `<table class="nx-t"><tbody><tr><td>Все изделия</td><td class="n">1,5</td></tr></tbody></table><div class="nx-msg w" style="margin-top:10px">Коэффициент один на всех, новые цены видны только после пересчёта.</div>`
@@ -135,6 +142,7 @@ function openGuide(){
   // раздел мог ещё не загрузиться: ждём, пока он ответит
   show('price', 'load'); let n = 0; const t = setInterval(() => { const a = api('price'); if (a && a.guide) { clearInterval(t); setTimeout(() => a.guide(), 200); } else if (++n > 100) clearInterval(t); }, 100);
 }
+function openWish(){ const d = document.getElementById('news'); if (d && d.open) { LS.set('ceny.newsSeen', String(APP_VERSION)); d.close(); } dlgWish(); }
 function openTab(k){
   const d = document.getElementById('news'); if (d && d.open) { LS.set('ceny.newsSeen', String(APP_VERSION)); d.close(); }
   show('price', k);

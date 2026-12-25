@@ -1,7 +1,7 @@
 'use strict';
 /* Оболочка «Цены на продукцию»: главная, разделы (цены, калькуляции, расценки цехов), общая копия, автообновление.
    Разделы: отдельные страницы во фреймах: у каждого свои данные в хранилище браузера, связь: через него же. */
-const APP_VERSION = 16;
+const APP_VERSION = 17;
 const APP_BUILT = "2026-12-25";
 const DEFAULT_UPDATE_URL = "https://kalashmak.github.io/ceny-produkcii/";
 const THEME = "/* Общая тема всех разделов программы «Цены на продукцию» */\n:root{\n  --bg:#f3f5f9; --panel:#fff; --ink:#152033; --muted:#64708a; --line:#e3e7ef; --soft:#f7f8fb;\n  --accent:#2f5bd8; --accent-soft:#ebf0ff; --ok:#127a45; --ok-soft:#e7f6ee;\n  --warn:#a35a00; --warn-soft:#fff5e6; --err:#c42b33; --err-soft:#fdecec; --radius:14px;\n  --field-line:#8c95a8; --accent-hover:#2850c4; --focus:0 0 0 3px rgba(47,91,216,.35); --row-hover:#f4f7ff;\n  --navy:#101a2e; --navy-2:#1b2c52; --glass:rgba(255,255,255,.78); --glass-line:rgba(255,255,255,.95);\n  --inwork:#F0DAD5; --inwork-ink:#7a2e1d; --ease-out:cubic-bezier(.23,1,.32,1);\n}\nbody{font:14px/1.5 \"Segoe UI Variable Text\",\"Segoe UI\",system-ui,-apple-system,Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased}\n.card{border-color:var(--line);box-shadow:0 1px 2px rgba(20,32,60,.04),0 2px 8px rgba(20,32,60,.03)}\n.btn{border-radius:10px;transition:background .15s,border-color .15s,box-shadow .15s}\n.btn:hover{background:var(--soft)}\n.btn.pri{box-shadow:0 1px 2px rgba(47,91,216,.3)}\n.btn.pri:hover{background:var(--accent-hover);border-color:var(--accent-hover)}\ninput[type=text],input[type=number],input[type=date],select,textarea{border-radius:9px;border-color:var(--field-line);transition:border-color .15s,box-shadow .15s}\ninput:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(47,91,216,.15)}\nth{text-transform:none;letter-spacing:.01em;background:#f6f7fa}\ntbody tr.click:hover td{background:var(--row-hover)}\ndialog{border-radius:16px;box-shadow:0 24px 70px rgba(15,25,45,.28)}\ndialog::backdrop{background:rgba(18,26,42,.42);backdrop-filter:blur(2px)}\n.msg{border-radius:10px}\n.stat b{font-size:24px;letter-spacing:-.01em}\n.banner{gap:12px}\n.banner.zpt{background:#fff4e2;color:#7a4300;border-bottom:1px solid #f1d39f}\n.banner .bi{display:inline-grid;place-items:center;min-width:30px;height:24px;border-radius:7px;background:#ffd58a;color:#6b3a00;font-weight:700;font-size:12px}\n.badge.err{animation:none}\n/* внутри общей программы: своя шапка раздела становится второй строкой меню */\nhtml.embed header{height:48px;background:var(--panel);box-shadow:0 1px 0 var(--line)}\nhtml.embed header h1{display:none}\nhtml.embed main{padding-top:18px}\nhtml.embed nav button{font-size:14px}\n\n/* «В работе»: позиция изменена и ждёт подтверждения */\ntr.inwork td, td.inwork{background:var(--inwork)!important}\n.gitem.inwork{background:var(--inwork)}\n.meta-p{margin:14px 0 0;border:1px solid var(--line);border-radius:12px;background:var(--soft);padding:12px 14px}\n.meta-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}\n.meta-st{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;background:#e8ecf3;color:#4a566e}\n.meta-st.w{background:var(--inwork);color:var(--inwork-ink)}.meta-st.ok{background:var(--ok-soft);color:var(--ok)}\n.meta-who,.meta-mod{font-size:12px;color:var(--muted)}.meta-mod{margin-left:auto}\n.meta-notes{margin:10px 0 8px;max-height:180px;overflow:auto;display:grid;gap:6px}\n.meta-n{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:7px 10px;font-size:13px;white-space:pre-wrap}\n.meta-n span{display:block;font-size:11px;color:var(--muted);margin-bottom:2px}\n.meta-empty{font-size:13px;color:var(--muted)}\n.meta-add{display:flex;gap:8px;align-items:flex-start}.meta-add textarea{flex:1;resize:vertical;font:inherit;border:1px solid var(--field-line);border-radius:9px;padding:7px 9px}\n.pvc{margin:12px 0;border:1px solid #c6d4f3;background:#f2f6ff;border-radius:12px;padding:12px 14px}\n.pvc-note{margin-top:8px;font-size:12px;color:#34425e;background:#e3ebfd;border-radius:8px;padding:6px 10px}\n\ndialog > .meta-p{margin:0 20px 10px}\n\n/* ===== Версия 10: доводка по правилам доступности и аккуратности ===== */\n/* Цифры в таблицах и итогах одной ширины: столбцы сумм читаются ровно, разряды стоят друг под другом */\ntd.n,th.n,.n,.stat b,.chain b,input[inputmode=decimal],input[inputmode=numeric]{font-variant-numeric:tabular-nums}\n/* Фокус с клавиатуры виден всегда; мышью рамка не мешает */\n:focus-visible{outline:2px solid var(--accent);outline-offset:2px}\ninput:focus-visible,select:focus-visible,textarea:focus-visible{outline:none}\n.btn:focus-visible,button:focus-visible,a:focus-visible,summary:focus-visible{outline:none;box-shadow:var(--focus)}\ntbody tr.click:focus-visible{outline:none}\ntbody tr.click:focus-visible td{background:var(--row-hover);box-shadow:inset 0 2px 0 var(--accent),inset 0 -2px 0 var(--accent)}\ntbody tr.click:focus-visible td:first-child{box-shadow:inset 2px 2px 0 var(--accent),inset 0 -2px 0 var(--accent)}\n/* Кнопка отвечает на нажатие: короткое сжатие, без движения при «уменьшить движение» */\n.btn{transition:background .15s,border-color .15s,box-shadow .15s,transform .16s var(--ease-out)}\n.btn:active:not(:disabled){transform:scale(.97)}\n.btn:disabled,button:disabled{cursor:not-allowed;opacity:.55}\n.btn.pri:disabled{background:var(--accent);opacity:.45}\n/* Ссылки-действия: подчёркивание не липнет к буквам */\na{text-underline-offset:.18em}\n/* Фирменные мелочи: выделение, каретка, полосы прокрутки */\n::selection{background:#cddaff;color:var(--ink)}\ninput,textarea{caret-color:var(--accent)}\n*{scrollbar-width:thin;scrollbar-color:#c3cad7 transparent}\n::-webkit-scrollbar{width:10px;height:10px}\n::-webkit-scrollbar-thumb{background:#c3cad7;border-radius:10px;border:2px solid transparent;background-clip:padding-box}\n::-webkit-scrollbar-thumb:hover{background-color:#9fa8b8}\n::-webkit-scrollbar-track{background:transparent}\n/* Окна открываются мягко и быстро: открываются десятки раз в день, поэтому без «полёта» */\ndialog[open]{animation:dlg-in .16s var(--ease-out)}\ndialog[open]::backdrop{animation:bd-in .16s var(--ease-out)}\n@keyframes dlg-in{from{opacity:0;transform:translateY(6px) scale(.985)}to{opacity:1;transform:none}}\n@keyframes bd-in{from{opacity:0}to{opacity:1}}\n@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}.btn:active:not(:disabled){transform:none}}\n\n/* ===== Версия 14: глянцевый вид =====\n   Фон: мягкие синие блики. Он стоит на месте и не размывается на лету: на таблицах в сотни строк\n   размытие под каждой карточкой тормозило бы прокрутку. Размытие только у липких полос. */\nbody::before{content:\"\";position:fixed;inset:0;z-index:-1;pointer-events:none;background:\n  radial-gradient(900px 520px at 88% -8%,rgba(91,140,255,.30),transparent 62%),\n  radial-gradient(760px 520px at -6% 38%,rgba(47,91,216,.16),transparent 60%),\n  radial-gradient(900px 620px at 70% 112%,rgba(120,150,235,.24),transparent 60%),#eef2fa}\nhtml.embed body{background:transparent}\n.card{background:var(--glass);border:1px solid var(--glass-line);border-radius:16px;box-shadow:0 1px 2px rgba(20,32,60,.05),0 8px 24px rgba(30,55,120,.07)}\n.card .card{box-shadow:none;border-color:var(--line)}\n.btn.pri{background:linear-gradient(180deg,#3d68e3,#2850c4);border-color:#2850c4;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 2px 6px rgba(47,91,216,.28)}\n.btn.pri:hover{background:linear-gradient(180deg,#365fd6,#2347b0);border-color:#2347b0}\n.btn.pri:disabled{background:var(--accent)}\nhtml.embed header{background:rgba(255,255,255,.82);backdrop-filter:blur(14px) saturate(1.3);border-bottom:1px solid var(--glass-line);box-shadow:0 4px 16px rgba(30,55,120,.06);height:52px}\nhtml.embed nav{align-items:center;gap:2px;overflow-x:auto;scrollbar-width:none;flex:0 1 auto;min-width:0}html.embed nav::-webkit-scrollbar{display:none}html.embed nav button{flex:none}.hdr-right{flex:none}\nhtml.embed nav button{height:34px;padding:0 12px;border:0;border-radius:10px;transition:background .15s var(--ease-out),color .15s var(--ease-out)}\nhtml.embed nav button:hover{background:rgba(47,91,216,.07);color:var(--ink)}\nhtml.embed nav button.on{background:linear-gradient(180deg,#3d68e3,#2850c4);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 2px 6px rgba(47,91,216,.25)}\nhtml.embed th{top:52px}html.embed dialog th,html.embed .scroll-x th{top:auto}\nth{background:#eff3fb}\nhtml.embed th,html.embed th.n{white-space:normal;vertical-align:bottom}\n/* артикул из целой фразы не растягивает столбец */\nhtml.embed #main .scroll-x td[style*=\"nowrap\"]{white-space:normal!important;max-width:220px;min-width:104px;overflow-wrap:break-word}\n@media (max-width:1330px){html.embed .scroll-x td,html.embed .scroll-x th{padding-left:6px;padding-right:6px}}\ntbody tr:last-child td{border-bottom-color:transparent}\n.card>table:first-child,.card>.scroll-x:first-child{border-radius:16px 16px 0 0}\n.nm-foot{background:rgba(255,255,255,.86)!important;backdrop-filter:blur(12px);border-color:var(--glass-line)!important}\n.toast,.stoast{background:linear-gradient(180deg,#1b2c52,#101a2e)!important;box-shadow:0 10px 30px rgba(16,26,46,.35)}\ndialog{border:1px solid var(--glass-line)}\n@media (max-width:1330px){html.embed nav button{padding:0 9px}}\n@media print{body::before{display:none}}\n";
@@ -26,6 +26,7 @@ const ICON = {
   up:'<path d="M12 19V5M5 12l7-7 7 7"/>',
   ok:'<path d="M5 12l5 5L20 7"/>',
   user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  wish:'<path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><path d="M8 9.5h8M8 13h5"/>',
   fold:'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16M15.5 9.5 13 12l2.5 2.5"/>',
   box:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
   yuan:'<path d="M6 4l6 8 6-8M12 12v8M7.5 12h9M7.5 16h9"/>',
@@ -44,7 +45,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>${THEME}${SHELL_CSS()}${NEW
 document.body.innerHTML=`
 <aside class="side0" id="side0"><div class="brand"><span class="logo">₽</span><span class="sl"><b>Цены на продукцию</b><small>цех 1 · цех 2 · калькуляции</small></span></div>
   <nav class="sec" id="sec" aria-label="Разделы"></nav>
-  <div class="tools"><button class="tbtn" id="t_user" title="Пользователь">${ico('user',18)}<span id="t_username">вход…</span></button><button class="tbtn" id="t_upd" title="Обновления">${ico('up',18)}<span id="t_updt">v${APP_VERSION}</span></button>
+  <div class="tools"><button class="tbtn" id="t_wish" title="Пожелания: что улучшить или исправить">${ico('wish',18)}<span>Пожелания</span><i class="cnt" id="t_wn" hidden></i></button><button class="tbtn" id="t_user" title="Пользователь">${ico('user',18)}<span id="t_username">вход…</span></button><button class="tbtn" id="t_upd" title="Обновления">${ico('up',18)}<span id="t_updt">v${APP_VERSION}</span></button>
   <button class="tbtn" onclick="backupAll()" title="Сохранить копию всех данных">${ico('save',18)}<span>Сохранить копию</span></button>
   <button class="tbtn" onclick="dlgSettings()" title="Настройки программы">${ico('gear',18)}<span>Настройки</span></button>
   <button class="tbtn fold" id="t_fold" title="Свернуть меню" aria-label="Свернуть меню">${ico('fold',18)}<span>Свернуть</span></button></div></aside>
@@ -146,7 +147,7 @@ addEventListener('message',e=>{ const m=e.data; if(!m||typeof m!=='object') retu
 /* ---------- копия всех данных ---------- */
 const KEYS={c1:'sdelnye-rascenki.v1',c2:'sdelnye-rascenki-ceh2.v1',price:'ceny-produkcii.v1'};
 const DESK=window.desktop||null;   // настольное приложение (Electron) или браузер
-function allData(){ const d={kind:'ceny-produkcii-backup',version:APP_VERSION,saved:new Date().toISOString(),data:{},users:USERS()};
+function allData(){ const d={kind:'ceny-produkcii-backup',version:APP_VERSION,saved:new Date().toISOString(),data:{},users:USERS(),wishes:WISHES()};
   for(const id in KEYS){ const a=api(id); d.data[id]=a?a.state():JSON.parse(LS.get(KEYS[id])||'null'); } return d; }
 function backupAll(){
   const d=allData(), name=`цены-на-продукцию-копия-${new Date().toISOString().slice(0,10)}.json`;
@@ -162,6 +163,8 @@ function restoreAll(){
     const bad=Object.keys(KEYS).filter(id=>d.data[id]&&!ok(id,d.data[id])); if(bad.length){ alert('Копия повреждена ('+bad.join(', ')+'), ничего не изменено.'); return; }
     if(!confirm(`Заменить все данные копией от ${new Date(d.saved).toLocaleString('ru-RU')}?`)) return;
     for(const id in KEYS) if(d.data[id]) LS.set(KEYS[id],JSON.stringify(d.data[id]));
+    // пожелания из копии добавляются к здешним, а не заменяют их
+    if(Array.isArray(d.wishes)){ const w=WISHES(), has=new Set(w.map(x=>x.id)); LS.set('ceny.wishes',JSON.stringify([...w,...d.wishes.filter(x=>x&&x.id&&!has.has(x.id))].sort((a,b)=>a.at<b.at?1:-1))); }
     if(Array.isArray(d.users)&&d.users.length) LS.set('ceny.users',JSON.stringify(d.users));
     LS.del('sdelnye-rascenki-ceh2.zpt'); location.reload(); }); };
   inp.click();
@@ -268,6 +271,38 @@ document.getElementById('t_user').onclick=()=>{ const me=ME(); if(!me){ loginScr
 /* ---------- «в работе» и последние изменения по всем справочникам ---------- */
 const SECNAME={price:'Цены и материалы',c1:'Расценки цех 1',c2:'Цех 2 и калькуляции'};
 function inWorkAll(){ const out=[]; for(const k of ['price','c1','c2']){ const a=api(k); if(a&&a.inwork) out.push(...a.inwork(k)); } return out.sort((a,b)=>(b.at||'').localeCompare(a.at||'')); }
+/* ---------- пожелания ---------- */
+// Мысль записывается там, где возникла: программа сама помечает раздел, вкладку и открытую карточку.
+// Никуда не отправляются: список копируется одной кнопкой в переписку и лежит в общей копии данных.
+function WISHES(){ try{ const w=JSON.parse(LS.get('ceny.wishes')||'[]'); return Array.isArray(w)?w:[]; }catch(e){ return []; } }
+function wishSave(w){ if(!LS.set('ceny.wishes',JSON.stringify(w))) alert('Не удалось сохранить: в хранилище нет места. Скопируйте текст и сохраните копию данных.'); wishBadge(); }
+function wishBadge(){ const n=WISHES().filter(x=>!x.sent&&!x.done).length, b=document.getElementById('t_wn'); b.hidden=!n; b.textContent=n; }
+function wishWhere(){ const sc=SECTIONS.find(x=>x.id===cur), out=[sc?sc.name:'']; if(sc&&sc.frame){ try{ const d=FR[sc.frame].el.contentDocument, t=d.querySelector('nav button.on'), g=d.querySelector('dialog[open] h3'), h=!g&&d.getElementById('nm_back')&&d.querySelector('#main h3');
+    if(t) out.push(t.firstChild.textContent.trim()); if(g||h){ const n=(g||h).textContent.trim(); out.push(n.length>42?n.slice(0,40).trim()+'…':n); } }catch(e){} } return [...new Set(out.filter(Boolean))].join(' → '); }
+const wishText=l=>l.map((x,i)=>`${i+1}. ${x.kind==='bug'?'[Не работает] ':''}${x.text}\n   ${[x.where,x.by,new Date(x.at).toLocaleDateString('ru-RU'),'v'+x.ver].filter(Boolean).join(' · ')}`).join('\n\n');
+async function copyText(t){ try{ await navigator.clipboard.writeText(t); return true; }catch(e){ const a=document.createElement('textarea'); a.value=t; document.getElementById('sdlg').append(a); a.select(); const ok=document.execCommand('copy'); a.remove(); return ok; } }
+function dlgWish(){ const d=document.getElementById('sdlg'), where=wishWhere(); let kind='wish', ed=null;
+  const draw=()=>{ const l=WISHES(), fresh=l.filter(x=>!x.sent&&!x.done), txt=document.getElementById('w_t');
+    const keep=txt?txt.value:LS.get('ceny.wishDraft')||'';
+    d.innerHTML=`<div class="sd-h"><b>Пожелания</b><button class="tbtn icon" onclick="sdlg.close()" aria-label="Закрыть">✕</button></div>
+    <div class="sd-b"><label><span>Что улучшить, добавить или исправить</span><textarea id="w_t" rows="4" placeholder="Например: в списке материалов не хватает сортировки по цене">${esc(keep)}</textarea></label>
+      <div class="w-r"><div class="seg" role="radiogroup" aria-label="Что это">${[['wish','Пожелание'],['bug','Не работает']].map(([k,t])=>`<button type="button" role="radio" data-wk="${k}" aria-checked="${kind===k}">${t}</button>`).join('')}</div><span class="muted">${where?'Место: '+esc(where):''}</span><button class="btn pri" id="w_add">Записать</button></div>
+      <div class="w-l">${l.length?l.map(x=>`<div class="w-i ${x.done?'done':''}">${ed===x.id?`<textarea id="w_e" rows="3" aria-label="Изменить пожелание">${esc(x.text)}</textarea><div class="row"><button class="btn sm pri" data-ws="${x.id}">Сохранить</button><button class="btn sm" data-wc>Отмена</button></div>`
+        :`<p>${x.kind==='bug'?'<span class="w-b">не работает</span> ':''}${esc(x.text)}</p><div class="w-m"><span>${esc([x.where,x.by,new Date(x.at).toLocaleDateString('ru-RU')].filter(Boolean).join(' · '))}${x.done?' · сделано':x.sent?' · передано':''}</span><button type="button" data-wd="${x.id}">${x.done?'Вернуть':'Сделано'}</button><button type="button" data-we="${x.id}">Изменить</button><button type="button" data-wx="${x.id}">Удалить</button></div>`}</div>`).join(''):'<p class="muted" style="margin:10px 0 0">Пока пусто. Записывайте сразу, как что-то пришло в голову: место в программе отметится само.</p>'}</div></div>
+    <div class="sd-f"><span class="muted" style="margin-right:auto">${fresh.length?`Не передано: ${fresh.length}`:l.length?'Новых нет':''}</span>${l.length>fresh.length?`<button class="btn" id="w_all">Скопировать все</button>`:''}<button class="btn" id="w_new" ${fresh.length?'':'disabled'} title="Список скопируется, вставьте его в сообщение">Скопировать новые${fresh.length?` (${fresh.length})`:''}</button></div>`;
+    const $=id=>document.getElementById(id), T=$('w_t'), each=(q,fn)=>d.querySelectorAll(q).forEach(b=>b.onclick=()=>fn(b));
+    T.oninput=()=>LS.set('ceny.wishDraft',T.value);
+    const add=()=>{ const t=T.value.trim(); if(!t){ T.focus(); return; } wishSave([{id:'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),at:new Date().toISOString(),by:(ME()||{}).name||'',text:t,kind,where,ver:APP_VERSION},...WISHES()]); T.value=''; LS.del('ceny.wishDraft'); kind='wish'; draw(); $('w_t').focus(); toastS('Записано'); };
+    $('w_add').onclick=add; T.onkeydown=e=>{ if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){ e.preventDefault(); add(); } };
+    each('[data-wk]',b=>{ kind=b.dataset.wk; draw(); }); each('[data-we]',b=>{ ed=b.dataset.we; draw(); $('w_e').focus(); }); each('[data-wc]',()=>{ ed=null; draw(); });
+    each('[data-ws]',b=>{ const t=$('w_e').value.trim(); if(!t) return; wishSave(WISHES().map(x=>x.id===b.dataset.ws?{...x,text:t,sent:undefined}:x)); ed=null; draw(); });
+    each('[data-wd]',b=>{ wishSave(WISHES().map(x=>x.id===b.dataset.wd?{...x,done:x.done?undefined:new Date().toISOString()}:x)); draw(); });
+    each('[data-wx]',b=>{ if(!confirm('Удалить это пожелание?')) return; wishSave(WISHES().filter(x=>x.id!==b.dataset.wx)); draw(); });
+    const cp=async(list,mark)=>{ if(!await copyText('Пожелания к программе «Цены на продукцию»\n\n'+wishText(list))){ toastS('Не удалось скопировать'); return; } if(mark){ const ids=new Set(list.map(x=>x.id)), now=new Date().toISOString(); wishSave(WISHES().map(x=>ids.has(x.id)?{...x,sent:now}:x)); } draw(); toastS('Скопировано, вставьте в сообщение'); };
+    $('w_new').onclick=()=>cp(fresh,true); if($('w_all')) $('w_all').onclick=()=>cp(l,false); };
+  d.innerHTML=''; draw(); d.showModal(); document.getElementById('w_t').focus(); }
+document.getElementById('t_wish').onclick=dlgWish; wishBadge();
+
 function dlgWork(){ const list=inWorkAll(), d=document.getElementById('sdlg');
   const tab=w=>w.list==='calcs'?['c2','calc']:w.list==='mats'?['price','mat']:w.kind==='price'?['price','prod']:[w.kind,'rates'];
   d.innerHTML=`<div class="sd-h"><b>В работе: ждут подтверждения</b><button class="tbtn icon" onclick="sdlg.close()">✕</button></div>
@@ -295,6 +330,7 @@ html,body{height:100%}body{margin:0;overflow:hidden;display:flex}
 .sec button.on{background:linear-gradient(180deg,rgba(126,162,255,.34),rgba(47,91,216,.34));border-color:rgba(160,188,255,.32);color:#fff;font-weight:600;box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
 .sec svg,.tbtn svg{flex:none}.sec .dot{position:absolute;top:50%;right:11px;margin-top:-4px;width:8px;height:8px;border-radius:50%;background:#ff8a3d}
 .tools{display:flex;flex-direction:column;gap:2px;border-top:1px solid rgba(255,255,255,.12);padding:10px 2px 0}.tbtn{padding:7px 11px;font-size:13px}
+.cnt{margin-left:auto;min-width:20px;padding:0 6px;box-sizing:border-box;border-radius:10px;background:#8fb0ff;color:#101a2e;font-style:normal;font-size:12px;font-weight:700;line-height:20px;text-align:center}.cnt[hidden]{display:none}.side0.min .tbtn .cnt{position:absolute;top:2px;right:2px;min-width:16px;padding:0 4px;font-size:10px;line-height:16px}
 .tbtn.hot{background:#15803d;color:#fff}
 .side0.min{width:64px;padding-left:9px;padding-right:9px}.side0.min .sl,.side0.min .sec button span,.side0.min .tbtn span{display:none}.side0.min .sec button,.side0.min .tbtn{justify-content:center;padding:10px 0}.side0.min .brand{padding:0 5px 16px}.side0.min .sec .dot{top:8px;right:8px;margin:0}.side0.min .fold svg{transform:scaleX(-1)}
 #sdlg .tbtn{color:var(--ink);border-color:var(--line);background:var(--panel)}
@@ -335,6 +371,9 @@ html,body{height:100%}body{margin:0;overflow:hidden;display:flex}
 .foot{margin-top:18px;color:var(--muted);font-size:12px}.loading{padding:60px;text-align:center;color:var(--muted)}
 #sdlg{border:0;border-radius:16px;padding:0;width:min(560px,94vw)}.sd-h,.sd-f{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 18px;border-bottom:1px solid var(--line)}.sd-f{border:0;border-top:1px solid var(--line);justify-content:flex-end}
 .sd-b{padding:16px 18px}.sd-b label span{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}.sd-b input{width:100%;border:1px solid var(--field-line);border-radius:9px;padding:8px 10px;font:inherit;box-sizing:border-box}
+.sd-b textarea{width:100%;box-sizing:border-box;border:1px solid var(--field-line);border-radius:9px;padding:8px 10px;font:inherit;resize:vertical}.w-r{display:flex;align-items:center;gap:10px;margin-top:8px}.w-r .seg{margin:0;flex:none}.w-r .muted{flex:1;min-width:0}
+.w-l{margin-top:14px;max-height:38vh;overflow:auto}.w-i{border-top:1px solid var(--line);padding:10px 0}.w-i p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.w-i.done p{color:var(--muted);text-decoration:line-through}.w-b{display:inline-block;padding:0 8px;border-radius:9px;background:var(--err-soft);color:var(--err);font-size:12px}
+.w-m{display:flex;gap:4px;align-items:center;margin-top:4px;font-size:12px;color:var(--muted)}.w-m span{flex:1;min-width:0}.w-m button{border:0;background:none;color:var(--accent);font:inherit;padding:4px 6px;border-radius:6px;cursor:pointer}.w-m button:hover{background:var(--accent-soft)}
 .sd-b hr{border:0;border-top:1px solid var(--line);margin:16px 0}.muted{color:var(--muted);font-size:13px}.row{display:flex;gap:8px;flex-wrap:wrap}
 .btn{border:1px solid var(--line);background:var(--panel);padding:7px 12px;border-radius:10px;cursor:pointer;white-space:nowrap;font:inherit;color:inherit;display:inline-flex;align-items:center;gap:6px}
 .btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}.btn.sm{padding:5px 10px;font-size:13px}
@@ -359,7 +398,7 @@ html,body{height:100%}body{margin:0;overflow:hidden;display:flex}
 let deskUpd=null;
 if(DESK){
   // раз в час: если данные изменились — копия дня в «Документы\Цены на продукцию\Резервные копии»
-  const autoBackup=()=>{ if(!['price','c1','c2'].every(k=>FR[k].ready)) return; const s=JSON.stringify(allData().data); let h=0; for(let i=0;i<s.length;i+=7) h=(h*31+s.charCodeAt(i))|0;
+  const autoBackup=()=>{ if(!['price','c1','c2'].every(k=>FR[k].ready)) return; const all=allData(), s=JSON.stringify([all.data,all.wishes]); let h=0; for(let i=0;i<s.length;i+=7) h=(h*31+s.charCodeAt(i))|0;
     if(String(h)===LS.get('ceny.autoHash')&&LS.get('ceny.autoDay')===new Date().toISOString().slice(0,10)) return;
     DESK.autoBackup(JSON.stringify({...allData(),auto:true})).then(()=>{ LS.set('ceny.autoHash',String(h)); LS.set('ceny.autoDay',new Date().toISOString().slice(0,10)); LS.set('ceny.backupAll',String(Date.now())); refresh(); }).catch(()=>{}); };
   setTimeout(autoBackup,20000); setInterval(autoBackup,3600e3); addEventListener('beforeunload',autoBackup);
@@ -384,6 +423,11 @@ setInterval(()=>checkUpdate(false),3600e3);
    Теперь при первом входе в новой версии открывается окно: каждое изменение показано парой «было / стало»
    с подвижной границей. Примеры в окне нарисованы, данных из программы в них нет: код публикуется открыто. */
 const NEWS = [
+  { v: 17, date: '2026-12-25', items: [
+    { t: 'Пожелания',
+      d: 'Слева внизу появилась кнопка «Пожелания». Записывайте туда всё, что хочется улучшить или что не работает: программа сама отметит, в каком разделе вы были. Когда накопится, нажмите «Скопировать новые» и вставьте список в сообщение.',
+      ex: 'wish', only: 'side', act: { t: 'Написать пожелание', a: 'openWish()' } },
+  ] },
   { v: 16, date: '2026-12-25', items: [
     { t: 'Вкладка «Расчёт цен»',
       d: 'Цены → «Расчёт цен». Программа сама раскладывает изделия по видам и переводит коэффициенты из Excel: там внутри сидели НДС и скидка, здесь они считаются отдельно. Поменяйте коэффициент и сразу увидите новые цены рядом с прежними, а ещё сколько изделий останется в убытке. Записывается одной кнопкой, можно отменить.',
@@ -452,6 +496,8 @@ const NEWS = [
 ];
 
 const NEWS_EX = {
+  wish: old => old ? `<div class="nx-msg w">Идея пришла во время работы, а к вечеру забылась.</div>`
+    : `<table class="nx-t"><tbody><tr><td>Добавить сортировку по цене<br><span class="muted">Цены → Материалы</span></td></tr><tr><td>Крупнее шрифт в таблице<br><span class="muted">Калькуляции</span></td></tr></tbody></table><div class="nx-keys"><span class="muted">Скопировать новые (2)</span></div>`,
   keep: old => old ? `<div class="nx-msg w">Поправили название, а вместе с ним пересчиталась и цена.</div>`
     : `<div class="nx-pill" style="border-radius:10px;padding:10px 12px;font-weight:400">☑ Пересчитать цену: 100,00 → 112,00 ₽ (+12%)</div><div class="nx-keys"><span class="muted">Снять отметку, чтобы оставить 100,00 ₽</span></div>`,
   calc: old => old ? `<table class="nx-t"><tbody><tr><td>Все изделия</td><td class="n">1,5</td></tr></tbody></table><div class="nx-msg w" style="margin-top:10px">Коэффициент один на всех, новые цены видны только после пересчёта.</div>`
@@ -516,6 +562,7 @@ function openGuide(){
   // раздел мог ещё не загрузиться: ждём, пока он ответит
   show('price', 'load'); let n = 0; const t = setInterval(() => { const a = api('price'); if (a && a.guide) { clearInterval(t); setTimeout(() => a.guide(), 200); } else if (++n > 100) clearInterval(t); }, 100);
 }
+function openWish(){ const d = document.getElementById('news'); if (d && d.open) { LS.set('ceny.newsSeen', String(APP_VERSION)); d.close(); } dlgWish(); }
 function openTab(k){
   const d = document.getElementById('news'); if (d && d.open) { LS.set('ceny.newsSeen', String(APP_VERSION)); d.close(); }
   show('price', k);
