@@ -1,1 +1,1 @@
-{"version": 14, "file": "app.js", "sha256": "b5aacd882c7a2ba162e6f3080ac2ae6e2231c40fc2caabee054ca78d4276b62c", "built": "2026-12-25", "notes": "Новый вид, вкладка «Номенклатура», ведомость из 1С в .xls"}
+{"version": 15, "file": "app.js", "sha256": "fd021196aa4579c1431216be0b5e7c3cf6896391a89c88a54531ffca54f8b6b2", "built": "2026-12-25", "notes": "Разбор по артикулам и сверка цен с закупкой"}

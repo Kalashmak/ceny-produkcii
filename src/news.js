@@ -3,6 +3,14 @@
    Теперь при первом входе в новой версии открывается окно: каждое изменение показано парой «было / стало»
    с подвижной границей. Примеры в окне нарисованы, данных из программы в них нет: код публикуется открыто. */
 const NEWS = [
+  { v: 15, date: '2026-12-25', items: [
+    { t: 'Разбор по артикулам',
+      d: 'Цены → «Номенклатура» → «Разобрать по артикулам». В карточке артикула сразу видны короб, пакет и этикетка: выберите реальные и переходите к следующему. Искать один артикул в нескольких списках больше не нужно. Всё назначенное записывается одной кнопкой и так же отменяется.',
+      ex: 'byart', only: 'side', act: { t: 'Открыть «Номенклатуру»', a: 'openNom()' } },
+    { t: 'Сверка цен с закупкой',
+      d: 'После загрузки оборотной ведомости программа показывает, где цена в справочнике заметно отличается от средней закупочной. Можно взять закупочную или оставить свою. Цены изделий от этого сами не меняются.',
+      ex: 'gap', only: 'side' },
+  ] },
   { v: 14, date: '2026-12-25', items: [
     { t: 'Новый вид программы',
       d: 'Разделы переехали в меню слева: таблицам досталось больше высоты. Меню сворачивается до значков кнопкой внизу. На главной теперь видны главные цифры, наценка по изделиям и из чего складывается себестоимость. По плиткам можно щёлкать.',
@@ -55,6 +63,10 @@ const NEWS = [
 ];
 
 const NEWS_EX = {
+  byart: old => old ? `<div class="nx-msg w">Артикул 0001: найти в списке коробов, потом в списке пакетов, потом в списке этикеток.</div>`
+    : `<table class="nx-t"><thead><tr><th>0001, 6 изделий</th><th>Выбрано</th></tr></thead><tbody><tr><td>Короб</td><td><b>№2</b></td></tr><tr><td>Пакет</td><td><b>200х300</b></td></tr><tr><td>Стикер</td><td><b>40х60</b></td></tr></tbody></table>`,
+  gap: old => old ? `<div class="nx-msg w">Цена в справочнике устарела, но это нигде не видно.</div>`
+    : `<table class="nx-t"><thead><tr><th>Материал</th><th class="n">В программе</th><th class="n">Закупка</th></tr></thead><tbody><tr><td>Пакет 20*30</td><td class="n">3,10 ₽</td><td class="n"><b>2,40 ₽</b></td></tr><tr><td>Короб №2</td><td class="n">50,00 ₽</td><td class="n"><b>58,00 ₽</b></td></tr></tbody></table>`,
   look: old => { const bar = (w, on) => `<i style="display:block;height:7px;border-radius:4px;width:${w}%;background:${on ? '#8fb0ff' : 'rgba(255,255,255,.35)'}"></i>`, box = 'border:1px solid var(--line);border-radius:10px;overflow:hidden;height:150px;';
     return old ? `<div style="${box}background:#f3f5f9"><div style="background:#101a2e;height:26px;display:flex;gap:8px;align-items:center;padding:0 10px">${bar(18, 1)}${bar(14)}${bar(14)}</div><div style="padding:12px;display:grid;gap:8px"><div style="height:24px;border-radius:7px;background:#fff"></div><div style="height:24px;border-radius:7px;background:#fff"></div><div style="height:24px;border-radius:7px;background:#fff"></div></div></div>`
       : `<div style="${box}display:grid;grid-template-columns:52px 1fr;background:#e6edfb"><div style="background:linear-gradient(180deg,#22376a,#0d1526);padding:12px 8px;display:grid;gap:10px;align-content:start">${bar(90, 1)}${bar(80)}${bar(80)}${bar(80)}</div><div style="padding:10px;display:grid;gap:8px;grid-template-rows:34px 1fr"><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">${'<div style="border-radius:8px;background:linear-gradient(160deg,#3d68e3,#1b2c52)"></div>'.repeat(3)}</div><div style="border-radius:8px;background:#fff;display:flex;align-items:flex-end;gap:6px;padding:8px">${[40, 70, 55, 90, 62].map(x => `<i style="flex:1;height:${x}%;border-radius:4px 4px 2px 2px;background:linear-gradient(180deg,#7ea2ff,#2f5bd8)"></i>`).join('')}</div></div></div>`; },
