@@ -1,0 +1,22 @@
+#!/usr/bin/env python3
+"""Пожелания из программы «Цены на продукцию»: ceny-pozhelaniya [--vse] [--json]. Без ключей: только несделанные."""
+import json, sys
+FILE = '/var/lib/ceny-pozhelaniya/pozhelaniya.jsonl'
+last = {}
+try:
+    with open(FILE, encoding='utf8') as f:
+        for l in f:
+            try:
+                r = json.loads(l)
+            except ValueError:
+                continue
+            last[(r['client'], r['id'])] = r
+except FileNotFoundError:
+    pass
+rows = sorted((r for r in last.values() if not r.get('del') and ('--vse' in sys.argv or not r.get('done'))), key=lambda r: r['at'])
+if '--json' in sys.argv:
+    print(json.dumps(rows, ensure_ascii=False, indent=1))
+else:
+    for i, r in enumerate(rows, 1):
+        print(f"{i}. {'[НЕ РАБОТАЕТ] ' if r['kind'] == 'bug' else ''}{'[сделано] ' if r.get('done') else ''}{r['text']}\n   {r['where']} · {r['by']} · {r['at'][:16].replace('T', ' ')} UTC · v{r['ver']} · {r['client'][:6]}/{r['id']}\n")
+    print(f'Всего: {len(rows)}')

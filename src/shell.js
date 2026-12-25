@@ -273,35 +273,54 @@ const SECNAME={price:'Цены и материалы',c1:'Расценки це�
 function inWorkAll(){ const out=[]; for(const k of ['price','c1','c2']){ const a=api(k); if(a&&a.inwork) out.push(...a.inwork(k)); } return out.sort((a,b)=>(b.at||'').localeCompare(a.at||'')); }
 /* ---------- пожелания ---------- */
 // Мысль записывается там, где возникла: программа сама помечает раздел, вкладку и открытую карточку.
-// Никуда не отправляются: список копируется одной кнопкой в переписку и лежит в общей копии данных.
+// Пожелание уходит разработчикам само: текст, имя, место в программе и версия, больше ничего. Нет интернета —
+// остаётся в очереди и уходит позже. up — отпечаток отправленного состояния: правка или «Сделано» уходят заново.
+const WISH_URL=LS.get('ceny.wishUrl')||'https://nikita-drive.ru/ceny/pozhelaniya';
+const wishStamp=x=>{ const s=[x.text,x.kind,x.done?1:0].join('|'); let h=5381; for(let i=0;i<s.length;i++) h=(h*33^s.charCodeAt(i))>>>0; return h.toString(36); };
+const wishWait=()=>WISHES().filter(x=>x.up!==wishStamp(x));
+const wishDel=()=>{ try{ return JSON.parse(LS.get('ceny.wishDel')||'[]'); }catch(e){ return []; } };
+let wishBusy=false, wishFail=false, wishDraw=null;
+async function wishSend(){
+  if(wishBusy) return; const l=wishWait().slice(0,20), dl=wishDel().slice(0,20); if(!l.length&&!dl.length) return; wishBusy=true;
+  try{ let c=LS.get('ceny.client'); if(!c){ c='c'+[...crypto.getRandomValues(new Uint8Array(10))].map(b=>b.toString(36)).join('').slice(0,16); LS.set('ceny.client',c); }
+    // text/plain: такой запрос браузер отправляет сразу, без предварительного OPTIONS
+    const body=JSON.stringify({client:c,wishes:[...l.map(x=>({id:x.id,at:x.at,by:x.by,kind:x.kind,text:String(x.text).slice(0,4000),where:x.where,ver:x.ver,done:!!x.done})),...dl.map(id=>({id,del:true}))]});
+    const r=await fetch(WISH_URL,{method:'POST',body,headers:{'Content-Type':'text/plain'},credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)}); if(!r.ok) throw new Error(r.status);
+    const got=new Set((await r.json()).ids||[]), sent=new Map(l.filter(x=>got.has(x.id)).map(x=>[x.id,wishStamp(x)]));
+    LS.set('ceny.wishes',JSON.stringify(WISHES().map(x=>sent.has(x.id)?{...x,up:sent.get(x.id)}:x))); LS.set('ceny.wishDel',JSON.stringify(wishDel().filter(id=>!got.has(id)))); wishFail=!got.size;
+  }catch(e){ wishFail=true; }
+  wishBusy=false; wishBadge(); if(wishDraw) wishDraw(); if(!wishFail&&(wishWait().length||wishDel().length)) setTimeout(wishSend,1500);
+}
 function WISHES(){ try{ const w=JSON.parse(LS.get('ceny.wishes')||'[]'); return Array.isArray(w)?w:[]; }catch(e){ return []; } }
-function wishSave(w){ if(!LS.set('ceny.wishes',JSON.stringify(w))) alert('Не удалось сохранить: в хранилище нет места. Скопируйте текст и сохраните копию данных.'); wishBadge(); }
-function wishBadge(){ const n=WISHES().filter(x=>!x.sent&&!x.done).length, b=document.getElementById('t_wn'); b.hidden=!n; b.textContent=n; }
+function wishSave(w){ if(!LS.set('ceny.wishes',JSON.stringify(w))) alert('Не удалось сохранить: в хранилище нет места. Скопируйте текст и сохраните копию данных.'); wishBadge(); setTimeout(wishSend,0); }
+function wishBadge(){ const n=wishWait().length, b=document.getElementById('t_wn'); b.hidden=!n; b.textContent=n; }
 function wishWhere(){ const sc=SECTIONS.find(x=>x.id===cur), out=[sc?sc.name:'']; if(sc&&sc.frame){ try{ const d=FR[sc.frame].el.contentDocument, t=d.querySelector('nav button.on'), g=d.querySelector('dialog[open] h3'), h=!g&&d.getElementById('nm_back')&&d.querySelector('#main h3');
     if(t) out.push(t.firstChild.textContent.trim()); if(g||h){ const n=(g||h).textContent.trim(); out.push(n.length>42?n.slice(0,40).trim()+'…':n); } }catch(e){} } return [...new Set(out.filter(Boolean))].join(' → '); }
 const wishText=l=>l.map((x,i)=>`${i+1}. ${x.kind==='bug'?'[Не работает] ':''}${x.text}\n   ${[x.where,x.by,new Date(x.at).toLocaleDateString('ru-RU'),'v'+x.ver].filter(Boolean).join(' · ')}`).join('\n\n');
 async function copyText(t){ try{ await navigator.clipboard.writeText(t); return true; }catch(e){ const a=document.createElement('textarea'); a.value=t; document.getElementById('sdlg').append(a); a.select(); const ok=document.execCommand('copy'); a.remove(); return ok; } }
 function dlgWish(){ const d=document.getElementById('sdlg'), where=wishWhere(); let kind='wish', ed=null;
-  const draw=()=>{ const l=WISHES(), fresh=l.filter(x=>!x.sent&&!x.done), txt=document.getElementById('w_t');
-    const keep=txt?txt.value:LS.get('ceny.wishDraft')||'';
+  const draw=()=>{ const l=WISHES(), wait=wishWait(), txt=document.getElementById('w_t');
+    const foc=txt&&document.activeElement===txt?[txt.selectionStart,txt.selectionEnd]:null, eds=document.getElementById('w_e'), ev=eds?eds.value:null, keep=txt?txt.value:LS.get('ceny.wishDraft')||'';
     d.innerHTML=`<div class="sd-h"><b>Пожелания</b><button class="tbtn icon" onclick="sdlg.close()" aria-label="Закрыть">✕</button></div>
     <div class="sd-b"><label><span>Что улучшить, добавить или исправить</span><textarea id="w_t" rows="4" placeholder="Например: в списке материалов не хватает сортировки по цене">${esc(keep)}</textarea></label>
       <div class="w-r"><div class="seg" role="radiogroup" aria-label="Что это">${[['wish','Пожелание'],['bug','Не работает']].map(([k,t])=>`<button type="button" role="radio" data-wk="${k}" aria-checked="${kind===k}">${t}</button>`).join('')}</div><span class="muted">${where?'Место: '+esc(where):''}</span><button class="btn pri" id="w_add">Записать</button></div>
-      <div class="w-l">${l.length?l.map(x=>`<div class="w-i ${x.done?'done':''}">${ed===x.id?`<textarea id="w_e" rows="3" aria-label="Изменить пожелание">${esc(x.text)}</textarea><div class="row"><button class="btn sm pri" data-ws="${x.id}">Сохранить</button><button class="btn sm" data-wc>Отмена</button></div>`
-        :`<p>${x.kind==='bug'?'<span class="w-b">не работает</span> ':''}${esc(x.text)}</p><div class="w-m"><span>${esc([x.where,x.by,new Date(x.at).toLocaleDateString('ru-RU')].filter(Boolean).join(' · '))}${x.done?' · сделано':x.sent?' · передано':''}</span><button type="button" data-wd="${x.id}">${x.done?'Вернуть':'Сделано'}</button><button type="button" data-we="${x.id}">Изменить</button><button type="button" data-wx="${x.id}">Удалить</button></div>`}</div>`).join(''):'<p class="muted" style="margin:10px 0 0">Пока пусто. Записывайте сразу, как что-то пришло в голову: место в программе отметится само.</p>'}</div></div>
-    <div class="sd-f"><span class="muted" style="margin-right:auto">${fresh.length?`Не передано: ${fresh.length}`:l.length?'Новых нет':''}</span>${l.length>fresh.length?`<button class="btn" id="w_all">Скопировать все</button>`:''}<button class="btn" id="w_new" ${fresh.length?'':'disabled'} title="Список скопируется, вставьте его в сообщение">Скопировать новые${fresh.length?` (${fresh.length})`:''}</button></div>`;
+      <div class="w-l">${l.length?l.map(x=>`<div class="w-i ${x.done?'done':''}">${ed===x.id?`<textarea id="w_e" rows="3" aria-label="Изменить пожелание">${esc(ev??x.text)}</textarea><div class="row"><button class="btn sm pri" data-ws="${x.id}">Сохранить</button><button class="btn sm" data-wc>Отмена</button></div>`
+        :`<p>${x.kind==='bug'?'<span class="w-b">не работает</span> ':''}${esc(x.text)}</p><div class="w-m"><span>${esc([x.where,x.by,new Date(x.at).toLocaleDateString('ru-RU')].filter(Boolean).join(' · '))}${x.done?' · сделано':''}${x.up===wishStamp(x)?' · отправлено':' · ждёт отправки'}</span><button type="button" data-wd="${x.id}">${x.done?'Вернуть':'Сделано'}</button><button type="button" data-we="${x.id}">Изменить</button><button type="button" data-wx="${x.id}">Удалить</button></div>`}</div>`).join(''):'<p class="muted" style="margin:10px 0 0">Пока пусто. Записывайте сразу, как что-то пришло в голову: место в программе отметится само.</p>'}</div></div>
+    <div class="sd-f"><span class="muted" style="margin-right:auto;flex:1">${wait.length?(wishBusy?'Отправляю…':wishFail?'Нет связи. Отправится само, когда появится интернет.':'Отправляю…'):'Пожелания уходят разработчикам: текст, ваше имя, место в программе и её версия.'}</span>${wait.length&&wishFail&&!wishBusy?'<button class="btn" id="w_try">Отправить сейчас</button>':''}${l.length?'<button class="btn" id="w_all">Скопировать все</button>':''}</div>`;
     const $=id=>document.getElementById(id), T=$('w_t'), each=(q,fn)=>d.querySelectorAll(q).forEach(b=>b.onclick=()=>fn(b));
+    if(foc){ T.focus(); T.setSelectionRange(...foc); } else if(ev!=null&&$('w_e')) $('w_e').focus();
     T.oninput=()=>LS.set('ceny.wishDraft',T.value);
     const add=()=>{ const t=T.value.trim(); if(!t){ T.focus(); return; } wishSave([{id:'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),at:new Date().toISOString(),by:(ME()||{}).name||'',text:t,kind,where,ver:APP_VERSION},...WISHES()]); T.value=''; LS.del('ceny.wishDraft'); kind='wish'; draw(); $('w_t').focus(); toastS('Записано'); };
     $('w_add').onclick=add; T.onkeydown=e=>{ if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){ e.preventDefault(); add(); } };
-    each('[data-wk]',b=>{ kind=b.dataset.wk; draw(); }); each('[data-we]',b=>{ ed=b.dataset.we; draw(); $('w_e').focus(); }); each('[data-wc]',()=>{ ed=null; draw(); });
-    each('[data-ws]',b=>{ const t=$('w_e').value.trim(); if(!t) return; wishSave(WISHES().map(x=>x.id===b.dataset.ws?{...x,text:t,sent:undefined}:x)); ed=null; draw(); });
+    each('[data-wk]',b=>{ kind=b.dataset.wk; draw(); }); each('[data-we]',b=>{ ed=b.dataset.we; const o=$('w_e'); if(o) o.remove(); draw(); $('w_e').focus(); }); each('[data-wc]',()=>{ ed=null; $('w_e').remove(); draw(); });
+    each('[data-ws]',b=>{ const t=$('w_e').value.trim(); if(!t) return; wishSave(WISHES().map(x=>x.id===b.dataset.ws?{...x,text:t}:x)); ed=null; $('w_e').remove(); draw(); });
     each('[data-wd]',b=>{ wishSave(WISHES().map(x=>x.id===b.dataset.wd?{...x,done:x.done?undefined:new Date().toISOString()}:x)); draw(); });
-    each('[data-wx]',b=>{ if(!confirm('Удалить это пожелание?')) return; wishSave(WISHES().filter(x=>x.id!==b.dataset.wx)); draw(); });
-    const cp=async(list,mark)=>{ if(!await copyText('Пожелания к программе «Цены на продукцию»\n\n'+wishText(list))){ toastS('Не удалось скопировать'); return; } if(mark){ const ids=new Set(list.map(x=>x.id)), now=new Date().toISOString(); wishSave(WISHES().map(x=>ids.has(x.id)?{...x,sent:now}:x)); } draw(); toastS('Скопировано, вставьте в сообщение'); };
-    $('w_new').onclick=()=>cp(fresh,true); if($('w_all')) $('w_all').onclick=()=>cp(l,false); };
-  d.innerHTML=''; draw(); d.showModal(); document.getElementById('w_t').focus(); }
+    each('[data-wx]',b=>{ if(!confirm('Удалить это пожелание?')) return; LS.set('ceny.wishDel',JSON.stringify([...wishDel(),b.dataset.wx])); wishSave(WISHES().filter(x=>x.id!==b.dataset.wx)); draw(); });
+    if($('w_try')) $('w_try').onclick=()=>{ wishSend(); draw(); };
+    if($('w_all')) $('w_all').onclick=async()=>toastS(await copyText('Пожелания к программе «Цены на продукцию»\n\n'+wishText(l))?'Скопировано':'Не удалось скопировать'); };
+  d.innerHTML=''; draw(); d.showModal(); document.getElementById('w_t').focus(); wishDraw=()=>{ if(document.getElementById('w_t')) draw(); }; d.addEventListener('close',()=>{ wishDraw=null; },{once:true}); wishSend(); }
 document.getElementById('t_wish').onclick=dlgWish; wishBadge();
+setTimeout(wishSend,8000); setInterval(wishSend,600000); addEventListener('online',()=>setTimeout(wishSend,2000));
 
 function dlgWork(){ const list=inWorkAll(), d=document.getElementById('sdlg');
   const tab=w=>w.list==='calcs'?['c2','calc']:w.list==='mats'?['price','mat']:w.kind==='price'?['price','prod']:[w.kind,'rates'];
